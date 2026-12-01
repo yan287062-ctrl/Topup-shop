@@ -83,12 +83,11 @@ export default function BottomNav() {
 
   return (
     <div className="fixed bottom-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
-      {/* ✨ 3D Glassmorphism Floating Dock ✨ */}
-      <div className="pointer-events-auto relative bg-[#0a0a14]/75 backdrop-blur-2xl rounded-full p-1.5 flex items-center justify-between w-full max-w-[420px] border border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.4)] overflow-hidden">
+      {/* ✨ Exact Palette Pastel 3D Glass Floating Dock ✨ */}
+      <div className="pointer-events-auto relative bg-[#FEFDF9]/75 backdrop-blur-2xl rounded-full p-1.5 flex items-center justify-between w-full max-w-[420px] border-2 border-[#FEFDF9] shadow-[0_18px_40px_rgba(131,139,204,0.3),inset_0_1px_2px_rgba(254,253,249,1)] overflow-hidden">
         
-        {/* Subtle Ambient Glow Orbs inside Dock */}
-        <div className="pointer-events-none absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-indigo-500/25 blur-2xl"></div>
-        <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-purple-500/25 blur-2xl"></div>
+        <div className="pointer-events-none absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-[#FADCFE]/75 blur-2xl"></div>
+        <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#C7F3F6]/75 blur-2xl"></div>
 
         {navItems.map((item, index) => {
           const isActive = item.activeCheck !== undefined ? item.activeCheck : pathname === item.link;
@@ -98,8 +97,8 @@ export default function BottomNav() {
               href={item.link}
               className={`relative z-10 flex flex-col items-center justify-center w-[20%] py-2 rounded-full transition-all duration-300 ${
                 isActive
-                  ? 'bg-gradient-to-r from-indigo-500/75 via-purple-500/65 to-pink-500/65 text-white border border-white/40 shadow-[0_8px_20px_rgba(99,102,241,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] -translate-y-0.5'
-                  : 'text-white/60 hover:text-white hover:bg-white/[0.08] border border-transparent'
+                  ? 'bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] text-[#FEFDF9] border border-[#FEFDF9]/75 shadow-[0_8px_20px_rgba(131,139,204,0.42),inset_0_1px_1px_rgba(254,253,249,0.75)] -translate-y-0.5'
+                  : 'text-[#565B89] hover:text-[#838BCC] hover:bg-[#B8AEE3]/20 border border-transparent'
               }`}
             >
               {item.icon}

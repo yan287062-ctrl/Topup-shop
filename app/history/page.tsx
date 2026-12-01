@@ -98,13 +98,13 @@ export default function HistoryPage() {
   };
 
   const getStatusStyle = (status: string) => {
-    switch(status) {
+    switch (status) {
       case 'Success':
-        return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35 shadow-[0_0_15px_rgba(52,211,153,0.2),inset_0_1px_1px_rgba(255,255,255,0.25)]';
+        return 'bg-emerald-500/20 text-emerald-700 border-emerald-400/50 shadow-sm';
       case 'Pending':
-        return 'bg-amber-500/20 text-amber-300 border-amber-400/35 shadow-[0_0_15px_rgba(251,191,36,0.2),inset_0_1px_1px_rgba(255,255,255,0.25)]';
+        return 'bg-amber-500/20 text-amber-700 border-amber-400/50 shadow-sm';
       default:
-        return 'bg-white/10 text-white/70 border-white/20';
+        return 'bg-[#FEFDF9]/80 text-[#565B89] border-[#A4C6E9]/50';
     }
   };
 
@@ -112,23 +112,22 @@ export default function HistoryPage() {
     .filter(item => filter === 'All' || item.status === filter)
     .sort((a, b) => sortOrder === 'Newest' ? b.rawDate - a.rawDate : a.rawDate - b.rawDate);
 
-  // ==========================================
-  // ✨ 3D Glassmorphism Reusable Style Tokens ✨
-  // ==========================================
+  // ✨ Exact Palette Pastel 3D Glassmorphism Tokens ✨
+  // #FADCFE | #C7F3F6 | #FEFDF9 | #A4C6E9 | #838BCC | #B8AEE3
   const glassCard =
-    'bg-white/[0.06] backdrop-blur-2xl border border-white/20 rounded-3xl shadow-[0_20px_45px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.35)]';
+    'bg-[#FEFDF9]/65 backdrop-blur-2xl border border-[#FEFDF9]/90 rounded-3xl shadow-[0_18px_40px_rgba(131,139,204,0.18),inset_0_1px_2px_rgba(254,253,249,1)]';
   const glassInput =
-    'bg-white/[0.07] border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-indigo-400 focus:bg-white/[0.11] focus:ring-2 focus:ring-indigo-400/30 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18)]';
+    'bg-[#FEFDF9]/80 border border-[#A4C6E9]/60 rounded-xl text-[#262A56] placeholder-[#565B89]/60 focus:outline-none focus:border-[#838BCC] focus:bg-[#FEFDF9] focus:ring-2 focus:ring-[#B8AEE3]/45 transition-all shadow-[inset_0_1px_2px_rgba(131,139,204,0.1)]';
   const primaryGlassBtn =
-    'bg-gradient-to-r from-indigo-500/90 via-purple-500/90 to-pink-500/85 hover:from-indigo-500 hover:to-pink-500 text-white border border-white/40 shadow-[0_10px_25px_rgba(99,102,241,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]';
+    'bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] hover:opacity-95 text-[#FEFDF9] border border-[#FEFDF9]/75 shadow-[0_10px_25px_rgba(131,139,204,0.4),inset_0_1px_1px_rgba(254,253,249,0.75)]';
 
   return (
-    <main className="min-h-screen bg-[#06060c] text-white pb-28 font-sans relative overflow-x-hidden selection:bg-indigo-500/40">
+    <main className="min-h-screen bg-gradient-to-br from-[#FADCFE] via-[#FEFDF9] to-[#C7F3F6] text-[#262A56] pb-28 font-sans relative overflow-x-hidden selection:bg-[#B8AEE3]/50">
       
-      {/* 🌟 3D Ambient Light Orbs (Behind Glass Layers) 🌟 */}
-      <div className="fixed -top-32 -left-24 w-[460px] h-[460px] rounded-full bg-indigo-600/30 blur-[140px] z-0 pointer-events-none"></div>
-      <div className="fixed top-[20%] right-[-8%] w-[420px] h-[420px] rounded-full bg-purple-600/25 blur-[140px] z-0 pointer-events-none"></div>
-      <div className="fixed bottom-[-10%] left-[25%] w-[440px] h-[440px] rounded-full bg-amber-500/15 blur-[140px] z-0 pointer-events-none"></div>
+      {/* 🌟 Pastel Ambient Light Orbs (Exact Palette) 🌟 */}
+      <div className="fixed -top-28 -left-24 w-[460px] h-[460px] rounded-full bg-[#B8AEE3]/55 blur-[130px] z-0 pointer-events-none"></div>
+      <div className="fixed top-[20%] right-[-8%] w-[440px] h-[440px] rounded-full bg-[#A4C6E9]/60 blur-[130px] z-0 pointer-events-none"></div>
+      <div className="fixed bottom-[-10%] left-[25%] w-[460px] h-[460px] rounded-full bg-[#C7F3F6]/75 blur-[130px] z-0 pointer-events-none"></div>
 
       <div className="relative z-10">
         <Navbar />
@@ -137,10 +136,10 @@ export default function HistoryPage() {
           
           {/* Header Title */}
           <div className="mb-6">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-white via-white to-indigo-200 bg-clip-text text-transparent">
-              Transaction History
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#262A56]">
+              Transaction <span className="text-[#838BCC]">History</span>
             </h1>
-            <p className="text-indigo-200/75 text-xs mt-1 font-medium">
+            <p className="text-[#565B89] text-xs mt-1 font-semibold">
               Check your latest orders and wallet topups here.
             </p>
           </div>
@@ -174,8 +173,8 @@ export default function HistoryPage() {
                     onClick={() => setFilter(status)}
                     className={`px-4 py-2 rounded-full text-[10px] sm:text-xs font-bold transition-all ${
                       filter === status 
-                        ? 'bg-gradient-to-r from-indigo-500/75 via-purple-500/65 to-pink-500/65 text-white border border-white/40 shadow-[0_8px_20px_rgba(99,102,241,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)] -translate-y-0.5' 
-                        : 'bg-white/[0.05] border border-white/15 text-white/65 hover:text-white hover:border-white/35 hover:bg-white/[0.09]'
+                        ? 'bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] text-[#FEFDF9] border border-[#FEFDF9]/75 shadow-[0_8px_20px_rgba(131,139,204,0.4)] -translate-y-0.5' 
+                        : 'bg-[#FEFDF9]/70 border border-[#FEFDF9] text-[#494E7A] hover:text-[#838BCC] hover:border-[#A4C6E9]'
                     }`}
                   >
                     {status}
@@ -187,17 +186,17 @@ export default function HistoryPage() {
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
                    >
-                     <option value="Newest" className="bg-[#0e0e1a] text-white">Newest</option>
-                     <option value="Oldest" className="bg-[#0e0e1a] text-white">Oldest</option>
+                     <option value="Newest" className="bg-[#FEFDF9] text-[#262A56]">Newest</option>
+                     <option value="Oldest" className="bg-[#FEFDF9] text-[#262A56]">Oldest</option>
                    </select>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ==================== 3D GLASS RESULTS TABLE / LIST ==================== */}
+          {/* ==================== PASTEL 3D GLASS RESULTS TABLE / LIST ==================== */}
           <div className={`overflow-hidden min-h-[320px] ${glassCard}`}>
-            <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 bg-white/[0.04] border-b border-white/10 text-indigo-200/75 text-[10px] font-black uppercase tracking-widest">
+            <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 bg-gradient-to-r from-[#FADCFE]/50 via-[#FEFDF9]/60 to-[#C7F3F6]/50 border-b border-[#A4C6E9]/35 text-[#838BCC] text-[10px] font-black uppercase tracking-widest">
               <div className="col-span-4">Item</div>
               <div className="col-span-4">Invoice</div>
               <div className="col-span-2 text-right">Price</div>
@@ -206,23 +205,23 @@ export default function HistoryPage() {
 
             {!hasSearched ? (
               <div className="p-16 flex flex-col items-center justify-center text-center">
-                <div className="w-20 h-20 bg-white/[0.07] backdrop-blur-xl rounded-3xl flex items-center justify-center mb-5 border border-white/25 shadow-[0_14px_30px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)]">
+                <div className="w-20 h-20 bg-gradient-to-br from-[#FADCFE]/80 to-[#C7F3F6]/80 rounded-3xl flex items-center justify-center mb-5 border-2 border-[#FEFDF9] shadow-[0_14px_30px_rgba(131,139,204,0.25)]">
                   <span className="text-3xl">🔍</span>
                 </div>
-                <h3 className="text-white text-base font-black mb-2">မှတ်တမ်း ရှာဖွေရန်</h3>
-                <p className="text-white/55 text-xs max-w-xs leading-relaxed">
+                <h3 className="text-[#262A56] text-base font-black mb-2">မှတ်တမ်း ရှာဖွေရန်</h3>
+                <p className="text-[#565B89] text-xs font-semibold max-w-xs leading-relaxed">
                   သင်ဝယ်ယူထားသော မှတ်တမ်းများကို ကြည့်ရှုရန် အပေါ်က အကွက်တွင် သင်၏ Invoice Code, Game ID (သို့) Email ကို ရိုက်ထည့်ပြီး ရှာဖွေပါ။
                 </p>
               </div>
             ) : displayData.length > 0 ? (
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-[#A4C6E9]/30">
                 {displayData.map((tx) => (
-                  <div key={tx.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 sm:px-6 sm:py-5 hover:bg-white/[0.05] transition-colors items-center relative">
+                  <div key={tx.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 sm:px-6 sm:py-5 hover:bg-[#FEFDF9]/75 transition-colors items-center relative">
                     
-                    <div className={`md:hidden absolute top-4 right-4 w-2.5 h-2.5 rounded-full ${tx.status === 'Success' ? 'bg-emerald-400 shadow-[0_0_10px_#34d399]' : 'bg-amber-400 shadow-[0_0_10px_#fbbf24]'}`}></div>
+                    <div className={`md:hidden absolute top-4 right-4 w-2.5 h-2.5 rounded-full ${tx.status === 'Success' ? 'bg-emerald-500 shadow-[0_0_8px_#10b981]' : 'bg-amber-500 shadow-[0_0_8px_#f59e0b]'}`}></div>
 
                     <div className="col-span-1 md:col-span-4 flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl overflow-hidden border border-white/25 bg-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)] shrink-0">
+                      <div className="w-12 h-12 rounded-2xl overflow-hidden border-2 border-[#FEFDF9] bg-[#FEFDF9] shadow-sm shrink-0">
                         <img
                           src={tx.img}
                           alt={tx.game}
@@ -233,22 +232,22 @@ export default function HistoryPage() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-white text-sm font-bold truncate max-w-[200px]">{tx.package}</h4>
-                        <p className="text-white/55 text-[10px] mt-0.5 truncate max-w-[200px]">
+                        <h4 className="text-[#262A56] text-sm font-black truncate max-w-[200px]">{tx.package}</h4>
+                        <p className="text-[#565B89] text-[10px] font-semibold mt-0.5 truncate max-w-[200px]">
                           {tx.game} {tx.server !== '-' ? `(${tx.server})` : ''}
                         </p>
                       </div>
                     </div>
 
                     <div className="col-span-1 md:col-span-4 flex flex-col justify-center">
-                      <span className="text-white/45 text-[10px] md:hidden mb-1 uppercase font-bold">Invoice</span>
-                      <p className="text-amber-300 text-xs font-mono font-bold tracking-wide">{tx.invoice}</p>
-                      <p className="text-white/50 text-[10px] mt-0.5">{tx.date}</p>
+                      <span className="text-[#565B89] text-[10px] md:hidden mb-1 uppercase font-bold">Invoice</span>
+                      <p className="text-[#838BCC] text-xs font-mono font-black tracking-wide">{tx.invoice}</p>
+                      <p className="text-[#565B89] text-[10px] font-medium mt-0.5">{tx.date}</p>
                     </div>
 
                     <div className="col-span-1 md:col-span-2 flex flex-col md:items-end justify-center">
-                      <span className="text-white/45 text-[10px] md:hidden mb-1 uppercase font-bold">Price</span>
-                      <p className="text-indigo-200 text-sm font-black">K {tx.price.toLocaleString()}</p>
+                      <span className="text-[#565B89] text-[10px] md:hidden mb-1 uppercase font-bold">Price</span>
+                      <p className="text-[#262A56] text-sm font-black">K {tx.price.toLocaleString()}</p>
                     </div>
 
                     <div className="col-span-1 md:col-span-2 flex items-center justify-between md:justify-center gap-4 mt-2 md:mt-0">
@@ -261,11 +260,11 @@ export default function HistoryPage() {
               </div>
             ) : (
               <div className="p-16 flex flex-col items-center justify-center text-center">
-                <div className="w-20 h-20 bg-white/[0.07] backdrop-blur-xl rounded-3xl flex items-center justify-center mb-5 border border-white/25 shadow-[0_14px_30px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] text-3xl">
+                <div className="w-20 h-20 bg-gradient-to-br from-[#FADCFE]/80 to-[#C7F3F6]/80 rounded-3xl flex items-center justify-center mb-5 border-2 border-[#FEFDF9] shadow-[0_14px_30px_rgba(131,139,204,0.25)] text-3xl">
                   📭
                 </div>
-                <h3 className="text-white text-base font-black mb-2">မှတ်တမ်း မရှိပါ</h3>
-                <p className="text-white/55 text-xs max-w-xs leading-relaxed">
+                <h3 className="text-[#262A56] text-base font-black mb-2">မှတ်တမ်း မရှိပါ</h3>
+                <p className="text-[#565B89] text-xs font-semibold max-w-xs leading-relaxed">
                   ဒီ အချက်အလက်ဖြင့် ဝယ်ယူထားသော မှတ်တမ်း မတွေ့ရှိပါ။ မှန်ကန်စွာ ရိုက်ထည့်ထားခြင်း ရှိမရှိ ပြန်စစ်ကြည့်ပါ။
                 </p>
               </div>
