@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '../../lib/supabase'; // သင့်ရဲ့ Supabase ချိတ်ဆက်သည့်လမ်းကြောင်း
+import { supabase } from '../../lib/supabase';
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -48,7 +48,7 @@ export default function LoginPage() {
         // အောင်မြင်ပါက Alert ပြပြီး Login သို့ ပြောင်းပေးမည်
         alert('Account created successfully! Please sign in.');
         setIsLogin(true);
-        setPassword(''); // Password အကွက်ကို ရှင်းလင်းပေးမည်
+        setPassword('');
       }
     } catch (error: any) {
       setErrorMsg(error.message);
@@ -57,90 +57,104 @@ export default function LoginPage() {
     }
   };
 
+  // ✨ 3D Glassmorphism Reusable Style Tokens ✨
+  const glassInput =
+    'w-full bg-white/[0.07] border border-white/20 rounded-xl px-4 py-3.5 text-white placeholder-white/40 text-sm font-semibold focus:outline-none focus:border-indigo-400 focus:bg-white/[0.11] focus:ring-2 focus:ring-indigo-400/30 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18)]';
+
   return (
-    <main className="min-h-screen bg-[#070814] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+    <main className="min-h-screen bg-[#06060c] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans selection:bg-indigo-500/40">
       
-      {/* Background Glow Effects (မူလ Design အတိုင်း) */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-pink-600/20 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px]"></div>
-      </div>
+      {/* 🌟 3D Ambient Light Orbs (Behind Glass Layer) 🌟 */}
+      <div className="pointer-events-none fixed -top-28 -left-24 w-[440px] h-[440px] rounded-full bg-indigo-600/35 blur-[140px]" />
+      <div className="pointer-events-none fixed top-[25%] -right-24 w-[420px] h-[420px] rounded-full bg-purple-600/30 blur-[140px]" />
+      <div className="pointer-events-none fixed -bottom-28 left-[30%] w-[420px] h-[420px] rounded-full bg-amber-500/20 blur-[140px]" />
       
-      {/* Login Card (မူလ Design အတိုင်း) */}
-      <div className="w-full max-w-[400px] bg-[#131422]/80 backdrop-blur-2xl rounded-[2rem] border border-white/5 p-6 sm:p-8 shadow-[0_15px_50px_rgba(0,0,0,0.5)] relative z-10">
+      {/* ==================== 3D GLASS LOGIN CARD ==================== */}
+      <div className="w-full max-w-[410px] bg-gradient-to-br from-white/[0.08] via-indigo-500/[0.06] to-purple-500/[0.07] backdrop-blur-2xl rounded-[2rem] border border-white/25 p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_2px_rgba(255,255,255,0.45)] relative z-10 overflow-hidden">
         
+        {/* Subtle Internal Specular Highlights */}
+        <div className="pointer-events-none absolute -top-14 -right-14 w-36 h-36 rounded-full bg-indigo-400/25 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-14 -left-14 w-36 h-36 rounded-full bg-amber-400/15 blur-2xl" />
+
         {/* Logo */}
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-6 relative z-10">
           <Link href="/">
-            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-pink-500/50 shadow-[0_0_20px_rgba(236,72,153,0.5)] transition-transform hover:scale-105">
-              <img src="/new-logo.jpg" alt="Paing Gyi Shop" className="w-full h-full object-cover bg-black" 
-                onError={(e) => { e.currentTarget.src = 'https://ui-avatars.com/api/?name=PG&background=ec4899&color=fff'; }}
+            <div className="w-20 h-20 rounded-2xl overflow-hidden border border-white/35 bg-white/10 shadow-[0_14px_30px_rgba(99,102,241,0.4),inset_0_1px_2px_rgba(255,255,255,0.55)] transition-transform hover:scale-105">
+              <img
+                src="/new-logo.jpg"
+                alt="Paing Gyi Shop"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.src = 'https://ui-avatars.com/api/?name=PG&background=6366f1&color=fff';
+                }}
               />
             </div>
           </Link>
         </div>
 
         {/* Headings */}
-        <div className="mb-6">
-          <p className="text-pink-500 text-[10px] font-bold tracking-widest uppercase mb-2">
+        <div className="mb-6 relative z-10">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/[0.08] border border-white/20 text-indigo-200 text-[10px] font-black tracking-widest uppercase mb-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]">
             {isLogin ? 'Sign In' : 'Sign Up'}
-          </p>
-          <h2 className="text-2xl font-bold text-white mb-2 leading-tight">
+          </span>
+          <h2 className="text-2xl font-black text-white mb-2 leading-tight">
             {isLogin ? 'Continue to ' : 'Create Account for '}
-            <span className="text-pink-400 font-serif italic">Paing Gyi Game Shop</span>
+            <span className="bg-gradient-to-r from-indigo-300 via-purple-300 to-amber-200 bg-clip-text text-transparent italic">
+              Paing Gyi Game Shop
+            </span>
           </h2>
-          <p className="text-gray-400 text-xs leading-relaxed">
+          <p className="text-white/55 text-xs leading-relaxed">
             Faster top ups, saved history, member discounts active immediately.
           </p>
         </div>
 
         {/* Error Message ပြရန်နေရာ */}
         {errorMsg && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs text-center font-medium">
+          <div className="mb-4 p-3.5 bg-rose-500/15 backdrop-blur-xl border border-rose-400/35 rounded-xl text-rose-200 text-xs text-center font-semibold shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] relative z-10">
             {errorMsg}
           </div>
         )}
 
-        {/* Form Fields (ဖုန်းနံပါတ်အစား Email ဖြင့် ပြောင်းထားသည်) */}
-        <form onSubmit={handleAuth} className="space-y-4">
+        {/* Form Fields */}
+        <form onSubmit={handleAuth} className="space-y-4 relative z-10">
           
           {!isLogin && (
             <div>
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Full Name</label>
+              <label className="block text-[10px] font-bold text-white/65 uppercase tracking-wider mb-2">Full Name</label>
               <input 
                 type="text" 
                 required={!isLogin}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Your Name" 
-                className="w-full bg-[#0a0b14] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-pink-500 transition-colors" 
+                className={glassInput}
               />
             </div>
           )}
 
-          {/* Email Input (ယခင် ဖုန်းနံပါတ်နေရာ) */}
+          {/* Email Input */}
           <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Email Address</label>
+            <label className="block text-[10px] font-bold text-white/65 uppercase tracking-wider mb-2">Email Address</label>
             <input 
               type="email" 
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@email.com" 
-              className="w-full bg-[#0a0b14] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-pink-500 transition-colors" 
+              className={glassInput}
             />
           </div>
 
           {/* Password Input */}
           <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Password</label>
+            <label className="block text-[10px] font-bold text-white/65 uppercase tracking-wider mb-2">Password</label>
             <input 
               type="password" 
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••" 
-              className="w-full bg-[#0a0b14] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-pink-500 transition-colors" 
+              className={glassInput}
             />
           </div>
 
@@ -148,29 +162,29 @@ export default function LoginPage() {
           <button 
             type="submit" 
             disabled={isLoading}
-            className="w-full bg-pink-500 hover:bg-pink-400 text-white font-bold text-sm py-3.5 rounded-xl shadow-[0_4px_15px_rgba(236,72,153,0.4)] transition-all mt-4 disabled:opacity-70"
+            className="w-full bg-gradient-to-r from-indigo-500/90 via-purple-500/90 to-pink-500/85 hover:from-indigo-500 hover:to-pink-500 text-white font-black text-sm uppercase tracking-wider py-3.5 rounded-xl border border-white/40 shadow-[0_12px_30px_rgba(99,102,241,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] transition-all mt-4 disabled:opacity-50 active:scale-[0.99]"
           >
             {isLoading ? 'Processing...' : (isLogin ? 'Sign In' : 'Sign Up')}
           </button>
         </form>
 
         {/* Toggle & Terms */}
-        <div className="mt-6 text-center">
-          <p className="text-xs text-gray-400 mb-4">
+        <div className="mt-6 text-center relative z-10">
+          <p className="text-xs text-white/60 mb-4">
             {isLogin ? "Don't have an account? " : "Already have an account? "}
             <button 
-              type="button" // form ထဲမှာ မဟုတ်တော့ဘဲ button type သတ်မှတ်ထားသည်
+              type="button"
               onClick={() => { setIsLogin(!isLogin); setErrorMsg(''); }} 
-              className="text-pink-500 font-bold hover:underline transition-all"
+              className="text-indigo-300 font-black hover:text-white hover:underline transition-all"
             >
               {isLogin ? 'Create one' : 'Sign in'}
             </button>
           </p>
           
-          <p className="text-[10px] text-gray-500 leading-relaxed max-w-[280px] mx-auto">
+          <p className="text-[10px] text-white/45 leading-relaxed max-w-[280px] mx-auto">
             By {isLogin ? 'signing in' : 'creating an account'}, you agree to our{' '}
-            <Link href="#" className="text-pink-500 hover:underline">Terms & Conditions</Link> and{' '}
-            <Link href="#" className="text-pink-500 hover:underline">Privacy Policy</Link>.
+            <Link href="#" className="text-indigo-300 hover:underline">Terms &amp; Conditions</Link> and{' '}
+            <Link href="#" className="text-indigo-300 hover:underline">Privacy Policy</Link>.
           </p>
         </div>
 
