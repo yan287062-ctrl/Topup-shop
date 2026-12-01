@@ -12,11 +12,12 @@ export default function AccountSettingsPage() {
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarError, setAvatarError] = useState(false);
   const [whatsapp, setWhatsapp] = useState('');
   const [saved, setSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 🌟 Supabase မှ User Data ကို ဆွဲယူခြင်း 🌟
   useEffect(() => {
     const fetchUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -24,9 +25,11 @@ export default function AccountSettingsPage() {
       if (session?.user) {
         const userEmail = session.user.email || '';
         const userName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || 'Member';
+        const userPic = session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || '';
         
         setEmail(userEmail);
         setFullName(userName);
+        setAvatarUrl(userPic);
         setUsername(session.user.user_metadata?.username || userEmail.split('@')[0] || 'User');
       }
       setIsLoading(false);
@@ -34,15 +37,17 @@ export default function AccountSettingsPage() {
 
     fetchUser();
 
-    // 🌟 Auth State အပြောင်းအလဲကို စောင့်ကြည့်ခြင်း 🌟
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setEmail(session.user.email || '');
-        setFullName(session.user.user_metadata?.full_name || 'Member');
+        setFullName(session.user.user_metadata?.full_name || session.user.user_metadata?.name || 'Member');
+        setAvatarUrl(session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || '');
+        setAvatarError(false);
       } else {
         setEmail('');
         setFullName('');
         setUsername('');
+        setAvatarUrl('');
       }
     });
 
@@ -66,24 +71,22 @@ export default function AccountSettingsPage() {
     setTimeout(() => setSaved(false), 3000);
   };
 
-  // 🌟 အမည်၏ ပထမ စာလုံး (၂) လုံးကို ယူရန် 🌟
   const getUserInitials = () => {
     if (fullName) return fullName.substring(0, 2).toUpperCase();
     if (email) return email.substring(0, 2).toUpperCase();
     return 'PG';
   };
 
-  // ✨ Celestial Dreams 3D Glassmorphism Tokens ✨
+  const displayAvatar = !avatarError ? avatarUrl : '';
+
   const glassCard =
-    'bg-[#413C8F]/40 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
-  const glassSubCard =
-    'bg-[#281E76]/50 backdrop-blur-xl border border-[#C3A9E0]/25 rounded-2xl shadow-[0_12px_28px_rgba(14,10,48,0.45),inset_0_1px_1px_rgba(195,169,224,0.25)]';
+    'bg-[#413C8F]/40 backdrop-blur-xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
   const glassIridescentCard =
-    'bg-gradient-to-br from-[#C3A9E0]/30 via-[#413C8F]/50 to-[#4C9AB2]/35 backdrop-blur-2xl border border-[#C3A9E0]/45 rounded-3xl shadow-[0_22px_50px_rgba(40,30,118,0.55),inset_0_1px_2px_rgba(255,255,255,0.45)]';
+    'bg-gradient-to-br from-[#C3A9E0]/30 via-[#413C8F]/50 to-[#4C9AB2]/35 backdrop-blur-xl border border-[#C3A9E0]/45 rounded-3xl shadow-[0_22px_50px_rgba(40,30,118,0.55),inset_0_1px_2px_rgba(255,255,255,0.45)]';
   const glassInput =
-    'w-full bg-[#191252]/65 border border-[#C3A9E0]/30 rounded-xl px-4 py-3 text-white placeholder-[#C3A9E0]/50 text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] focus:bg-[#191252]/85 focus:ring-2 focus:ring-[#4C9AB2]/35 transition-all shadow-[inset_0_1px_1px_rgba(195,169,224,0.2)]';
+    'w-full bg-[#191252]/65 border border-[#C3A9E0]/30 rounded-xl px-4 py-3 text-white placeholder-[#C3A9E0]/50 text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] focus:bg-[#191252]/85 focus:ring-2 focus:ring-[#4C9AB2]/35 transition-all';
   const primaryGlassBtn =
-    'bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55 shadow-[0_12px_30px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.5)]';
+    'bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55 shadow-[0_12px_30px_rgba(76,154,178,0.45)]';
 
   if (isLoading) {
     return (
@@ -98,23 +101,28 @@ export default function AccountSettingsPage() {
 
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
-      
-      {/* 🌟 Animated Shooting Stars, Twinkling Sky & Crescent Moon 🌟 */}
       <CelestialBackground />
 
       <div className="relative z-10">
         <Navbar />
 
         <div className="max-w-5xl mx-auto px-4 mt-6 flex flex-col md:flex-row gap-6">
-          
-          {/* ==================== SIDEBAR / MENU LIST ==================== */}
+          {/* SIDEBAR / MENU LIST */}
           <div className="w-full md:w-64 flex-shrink-0">
             <div className={`overflow-hidden ${glassCard}`}>
-              
-              {/* Profile Header */}
               <div className="p-5 flex items-center gap-3.5 border-b border-[#C3A9E0]/20 bg-[#281E76]/50">
                 <div className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] text-[#191252] font-black text-lg border-2 border-[#F5F0DC]/80 shadow-[0_8px_20px_rgba(76,154,178,0.35)] shrink-0">
-                  <span>{getUserInitials()}</span>
+                  {displayAvatar ? (
+                    <img
+                      src={displayAvatar}
+                      alt="Profile"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    <span>{getUserInitials()}</span>
+                  )}
                 </div>
                 <div className="overflow-hidden">
                   <h2 className="text-white font-black text-sm truncate capitalize">{fullName || 'Member'}</h2>
@@ -122,7 +130,6 @@ export default function AccountSettingsPage() {
                 </div>
               </div>
 
-              {/* Navigation Links */}
               <div className="p-3 space-y-1.5">
                 {menuItems.map((item, index) => (
                   <Link 
@@ -130,7 +137,7 @@ export default function AccountSettingsPage() {
                     href={item.link}
                     className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all duration-200 ${
                       item.active 
-                        ? 'bg-gradient-to-r from-[#4C9AB2]/75 via-[#413C8F]/80 to-[#C3A9E0]/65 text-white border border-[#C3A9E0]/55 shadow-[0_8px_20px_rgba(76,154,178,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]' 
+                        ? 'bg-gradient-to-r from-[#4C9AB2]/75 via-[#413C8F]/80 to-[#C3A9E0]/65 text-white border border-[#C3A9E0]/55 shadow-[0_8px_20px_rgba(76,154,178,0.4)]' 
                         : 'text-[#C3A9E0]/80 hover:bg-[#C3A9E0]/15 hover:text-white border border-transparent'
                     }`}
                   >
@@ -141,13 +148,11 @@ export default function AccountSettingsPage() {
                   </Link>
                 ))}
               </div>
-
             </div>
           </div>
 
-          {/* ==================== SETTINGS MAIN CONTENT AREA ==================== */}
+          {/* SETTINGS MAIN CONTENT AREA */}
           <div className="flex-1 space-y-6">
-            
             <div>
               <h1 className="text-2xl font-black tracking-tight bg-gradient-to-r from-[#F5F0DC] via-white to-[#C3A9E0] bg-clip-text text-transparent mb-1">
                 Account Settings
@@ -157,8 +162,7 @@ export default function AccountSettingsPage() {
               </p>
             </div>
 
-            {/* Profile / Security Tabs */}
-            <div className="flex gap-2 bg-[#281E76]/60 backdrop-blur-xl p-1.5 rounded-2xl border border-[#C3A9E0]/30 w-fit shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
+            <div className="flex gap-2 bg-[#281E76]/60 backdrop-blur-xl p-1.5 rounded-2xl border border-[#C3A9E0]/30 w-fit">
               <button 
                 onClick={() => setActiveTab('profile')}
                 className={`px-5 py-2 rounded-xl text-xs font-black transition-all ${
@@ -181,25 +185,31 @@ export default function AccountSettingsPage() {
               </button>
             </div>
 
-            {/* Settings Card */}
             <div className={`p-6 md:p-7 space-y-6 ${glassCard}`}>
-              
               {activeTab === 'profile' ? (
                 <form onSubmit={handleSave} className="space-y-6">
-                  
                   <div>
                     <h3 className="text-white text-sm font-black mb-1">Profile Information</h3>
                     <p className="text-[#C3A9E0]/70 text-[11px]">Update your personal data.</p>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-2xl border-2 border-[#F5F0DC]/80 shadow-[0_12px_25px_rgba(76,154,178,0.35)]">
-                      {getUserInitials()}
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-2xl border-2 border-[#F5F0DC]/80 shadow-[0_12px_25px_rgba(76,154,178,0.35)]">
+                      {displayAvatar ? (
+                        <img
+                          src={displayAvatar}
+                          alt="Profile"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                          onError={() => setAvatarError(true)}
+                        />
+                      ) : (
+                        getUserInitials()
+                      )}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    
                     <div>
                       <label className="block text-[10px] font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Username</label>
                       <input 
@@ -248,7 +258,6 @@ export default function AccountSettingsPage() {
                       />
                       <p className="text-[10px] text-[#C3A9E0]/60 mt-1.5">OTP will be sent via WhatsApp.</p>
                     </div>
-
                   </div>
 
                   <div>
@@ -263,7 +272,6 @@ export default function AccountSettingsPage() {
                       {saved ? 'Saved Successfully ✓' : 'Save Changes'}
                     </button>
                   </div>
-
                 </form>
               ) : (
                 <div className="space-y-4">
@@ -284,10 +292,8 @@ export default function AccountSettingsPage() {
                   </div>
                 </div>
               )}
-
             </div>
 
-            {/* Telegram Connect Card */}
             <div className={`p-6 flex flex-col sm:flex-row items-center justify-between gap-4 ${glassIridescentCard}`}>
               <div>
                 <h4 className="text-white font-black text-sm mb-1 flex items-center gap-2">
@@ -299,7 +305,6 @@ export default function AccountSettingsPage() {
                 Connect Telegram
               </button>
             </div>
-
           </div>
 
         </div>

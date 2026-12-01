@@ -9,6 +9,7 @@ export default function Navbar() {
   const [user, setUser] = useState<any>(null);
   const [balance, setBalance] = useState<number>(0);
   const [showModal, setShowModal] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   const pathname = usePathname();
 
@@ -17,6 +18,7 @@ export default function Navbar() {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         setUser(session.user);
+        setAvatarError(false);
         if (session.user.email) fetchBalance(session.user.email);
       }
     };
@@ -25,6 +27,7 @@ export default function Navbar() {
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setUser(session.user);
+        setAvatarError(false);
         if (session.user.email) fetchBalance(session.user.email);
       } else {
         setUser(null);
@@ -38,8 +41,18 @@ export default function Navbar() {
   const fetchBalance = async (userEmail: string) => {
     if (!userEmail) return;
     try {
-      const { data } = await supabase.from('users_wallet').select('balance').eq('email', userEmail).single();
-      if (data) setBalance(data.balance);
+      const { data } = await supabase
+        .from('users_wallet')
+        .select('balance')
+        .eq('email', userEmail)
+        .maybeSingle();
+
+      if (data) {
+        setBalance(data.balance);
+      } else {
+        setBalance(0);
+        await supabase.from('users_wallet').insert([{ email: userEmail, balance: 0 }]);
+      }
     } catch (error) {
       console.error('Error fetching balance:', error);
     }
@@ -57,9 +70,12 @@ export default function Navbar() {
     return 'PG';
   };
 
-  // ✨ Celestial Dreams 3D Glass Tokens ✨
+  const avatarUrl = !avatarError
+    ? user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
+    : '';
+
   const glassNavCapsule =
-    'bg-[#413C8F]/45 backdrop-blur-2xl border border-[#C3A9E0]/35 shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.45)]';
+    'bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/35 shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.45)]';
   const activeNavPill =
     'bg-gradient-to-r from-[#4C9AB2]/75 via-[#413C8F]/80 to-[#C3A9E0]/65 text-white border border-[#C3A9E0]/55 shadow-[0_8px_20px_rgba(76,154,178,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]';
   const inactiveNavPill =
@@ -68,10 +84,7 @@ export default function Navbar() {
   return (
     <>
       <nav className="sticky top-4 mx-auto w-[95%] max-w-6xl z-50 mb-6">
-        
-        {/* Main Celestial 3D Glass Capsule */}
         <div className={`relative rounded-full px-3 py-2 md:px-6 md:py-3 flex items-center justify-between overflow-hidden ${glassNavCapsule}`}>
-          
           <div className="pointer-events-none absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#C3A9E0]/25 blur-2xl"></div>
           <div className="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-[#4C9AB2]/25 blur-2xl"></div>
 
@@ -103,7 +116,6 @@ export default function Navbar() {
             >
               Home
             </Link>
-            
             <Link 
               href="/all-games" 
               className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 ${
@@ -112,7 +124,6 @@ export default function Navbar() {
             >
               All Games
             </Link>
-            
             <Link 
               href="/check-region" 
               className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 whitespace-nowrap ${
@@ -146,9 +157,19 @@ export default function Navbar() {
             {user ? (
               <button
                 onClick={() => setShowModal(true)}
-                className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-[10px] md:text-xs border-2 border-[#F5F0DC]/80 shadow-[0_8px_18px_rgba(195,169,224,0.4)] flex-shrink-0 hover:scale-105 transition-transform"
+                className="w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-[10px] md:text-xs border-2 border-[#F5F0DC]/80 shadow-[0_8px_18px_rgba(195,169,224,0.4)] flex-shrink-0 hover:scale-105 transition-transform"
               >
-                {getUserInitials(user.user_metadata?.full_name, user.email)}
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Profile"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  getUserInitials(user.user_metadata?.full_name, user.email)
+                )}
               </button>
             ) : (
               <Link
@@ -190,11 +211,9 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* ==================== Home Banner & Live Announcement Bar ==================== */}
+      {/* Home Banner & Live Announcement Bar */}
       {pathname === '/' && (
         <div className="mx-auto w-[95%] max-w-5xl z-40 mb-4 mt-2 relative">
-          
-          {/* Celestial 3D Glass Banner Container */}
           <div className="w-full mb-6 md:mb-8 rounded-3xl overflow-hidden shadow-[0_22px_50px_rgba(14,10,48,0.75),inset_0_1px_2px_rgba(195,169,224,0.45)] border border-[#C3A9E0]/35 relative group bg-[#413C8F]/35 backdrop-blur-xl">
              <img 
                src="https://via.placeholder.com/1200x400/281E76/F5F0DC?text=PAING+GYI+SHOP+•+CELESTIAL+AUTO+TOPUP" 
@@ -217,14 +236,13 @@ export default function Navbar() {
              </div>
           </div>
 
-          {/* Admin Online + Marquee Bar */}
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center mb-4">
-            <div className="flex items-center gap-2.5 bg-[#413C8F]/45 backdrop-blur-2xl border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
+            <div className="flex items-center gap-2.5 bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
               <div className="w-2.5 h-2.5 bg-[#4C9AB2] rounded-full animate-pulse shadow-[0_0_10px_#4C9AB2]"></div>
               <span className="text-[#F5F0DC] text-xs font-extrabold tracking-wide">Admin online</span>
             </div>
 
-            <div className="flex-1 bg-[#413C8F]/45 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
+            <div className="flex-1 bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
               <span className="text-[#C3A9E0] mr-3 text-sm">✦</span>
               <div 
                 className="flex-1 overflow-hidden flex items-center"
@@ -237,7 +255,7 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* ==================== CELESTIAL 3D GLASS MY ACCOUNT MODAL ==================== */}
+      {/* MY ACCOUNT MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/80 px-4 backdrop-blur-xl">
           <div className="bg-gradient-to-br from-[#281E76]/95 via-[#413C8F]/90 to-[#191252]/95 backdrop-blur-2xl p-6 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-sm shadow-[0_25px_60px_rgba(14,10,48,0.85),inset_0_1px_2px_rgba(255,255,255,0.4)] relative text-white overflow-hidden">
@@ -254,8 +272,18 @@ export default function Navbar() {
             {user ? (
               <div className="relative z-10">
                 <div className="flex items-center gap-3 mb-5 bg-[#191252]/65 p-3.5 rounded-2xl border border-[#C3A9E0]/25">
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-sm flex-shrink-0 border-2 border-[#F5F0DC]/80 shadow-md">
-                    {getUserInitials(user.user_metadata?.full_name, user.email)}
+                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-sm flex-shrink-0 border-2 border-[#F5F0DC]/80 shadow-md">
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt="Profile"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                        onError={() => setAvatarError(true)}
+                      />
+                    ) : (
+                      getUserInitials(user.user_metadata?.full_name, user.email)
+                    )}
                   </div>
                   <div className="overflow-hidden">
                     <p className="text-white text-sm font-bold truncate">{user.user_metadata?.full_name || 'Member'}</p>

@@ -37,7 +37,6 @@ export default function CelestialBackground() {
           'radial-gradient(circle at 15% 15%, rgba(195,169,224,0.22) 0%, transparent 45%), radial-gradient(circle at 85% 30%, rgba(76,154,178,0.22) 0%, transparent 48%), linear-gradient(135deg, #191252 0%, #281E76 50%, #413C8F 100%)',
       }}
     >
-      {/* Subtle Floating Crescent Moon */}
       <div className="absolute top-20 right-6 md:right-16 opacity-20 animate-float-moon will-change-transform">
         <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
           <path
@@ -47,7 +46,6 @@ export default function CelestialBackground() {
         </svg>
       </div>
 
-      {/* Twinkling Small Star Dots */}
       {TWINKLE_DOTS.map((star, idx) => (
         <span
           key={`dot-${idx}`}
@@ -66,7 +64,6 @@ export default function CelestialBackground() {
         />
       ))}
 
-      {/* 4-Point Celestial Sparkles */}
       {FOUR_POINT_SPARKLES.map((sp, idx) => (
         <svg
           key={`sparkle-${idx}`}
@@ -91,7 +88,6 @@ export default function CelestialBackground() {
         </svg>
       ))}
 
-      {/* Falling / Shooting Stars */}
       {SHOOTING_STARS.map((s, idx) => (
         <div
           key={`shoot-${idx}`}
