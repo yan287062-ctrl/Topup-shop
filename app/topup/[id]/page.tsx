@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Navbar from '../../../components/Navbar';
 import BottomNav from '../../../components/BottomNav';
+import CelestialBackground from '../../../components/CelestialBackground';
 import { useParams } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 
@@ -443,27 +444,28 @@ export default function TopupPage() {
     { id: 'wallet', name: 'Wallet', img: '/wallet.png' }
   ];
 
-  // ✨ Exact Palette Pastel 3D Glassmorphism Tokens ✨
-  // #FADCFE | #C7F3F6 | #FEFDF9 | #A4C6E9 | #838BCC | #B8AEE3
+  // ==========================================
+  // ✨ Celestial Dreams 3D Glassmorphism Tokens ✨
+  // Palette: #281E76 | #413C8F | #C3A9E0 | #4C9AB2
+  // ==========================================
   const glassCard =
-    'bg-[#FEFDF9]/65 backdrop-blur-2xl border border-[#FEFDF9]/90 rounded-3xl shadow-[0_18px_40px_rgba(131,139,204,0.18),inset_0_1px_2px_rgba(254,253,249,1)]';
+    'bg-[#413C8F]/40 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
   const glassSubCard =
-    'bg-[#FEFDF9]/55 backdrop-blur-xl border border-[#FEFDF9]/85 rounded-2xl shadow-[0_10px_25px_rgba(131,139,204,0.14),inset_0_1px_2px_rgba(254,253,249,0.95)]';
+    'bg-[#281E76]/50 backdrop-blur-xl border border-[#C3A9E0]/25 rounded-2xl shadow-[0_12px_28px_rgba(14,10,48,0.45),inset_0_1px_1px_rgba(195,169,224,0.25)]';
   const glassIridescentCard =
-    'bg-gradient-to-br from-[#FADCFE]/65 via-[#FEFDF9]/75 to-[#C7F3F6]/65 backdrop-blur-2xl border border-[#FEFDF9] rounded-3xl shadow-[0_20px_45px_rgba(131,139,204,0.22),inset_0_1px_2px_rgba(254,253,249,1)]';
+    'bg-gradient-to-br from-[#C3A9E0]/30 via-[#413C8F]/50 to-[#4C9AB2]/35 backdrop-blur-2xl border border-[#C3A9E0]/45 rounded-3xl shadow-[0_22px_50px_rgba(40,30,118,0.55),inset_0_1px_2px_rgba(255,255,255,0.45)]';
   const glassInput =
-    'w-full bg-[#FEFDF9]/80 border border-[#A4C6E9]/60 rounded-xl px-3 md:px-4 py-2.5 md:py-3 text-[#262A56] placeholder-[#565B89]/60 text-xs md:text-sm font-semibold focus:outline-none focus:border-[#838BCC] focus:bg-[#FEFDF9] focus:ring-2 focus:ring-[#B8AEE3]/45 transition-all shadow-[inset_0_1px_2px_rgba(131,139,204,0.1)]';
+    'w-full bg-[#191252]/65 border border-[#C3A9E0]/30 rounded-xl px-3 md:px-4 py-2.5 md:py-3 text-white placeholder-[#C3A9E0]/50 text-xs md:text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] focus:bg-[#191252]/85 focus:ring-2 focus:ring-[#4C9AB2]/35 transition-all shadow-[inset_0_1px_1px_rgba(195,169,224,0.2)]';
   const primaryGlassBtn =
-    'bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] hover:opacity-95 text-[#FEFDF9] border border-[#FEFDF9]/75 shadow-[0_12px_28px_rgba(131,139,204,0.42),inset_0_1px_1px_rgba(254,253,249,0.75)]';
+    'bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55 shadow-[0_12px_30px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.5)]';
 
   if (!game) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-[#FADCFE] via-[#FEFDF9] to-[#C7F3F6] text-[#262A56] flex flex-col items-center justify-center p-4 relative overflow-hidden">
-        <div className="pointer-events-none fixed -top-24 -left-24 w-96 h-96 rounded-full bg-[#B8AEE3]/55 blur-[130px]" />
-        <div className="pointer-events-none fixed -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#A4C6E9]/55 blur-[130px]" />
+      <main className="min-h-screen bg-[#191252] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden">
+        <CelestialBackground />
         <div className={`p-8 text-center max-w-sm w-full relative z-10 ${glassCard}`}>
-          <h1 className="text-[#262A56] text-2xl font-black mb-2">Game Not Found</h1>
-          <p className="text-[#565B89] text-xs mb-6">Requested ID: {id}</p>
+          <h1 className="text-white text-2xl font-black mb-2">Game Not Found</h1>
+          <p className="text-[#C3A9E0]/75 text-xs mb-6">Requested ID: {id}</p>
           <Link href="/" className={`inline-block w-full px-6 py-3 rounded-full font-black text-sm ${primaryGlassBtn}`}>
             Go Back Home
           </Link>
@@ -646,65 +648,63 @@ export default function TopupPage() {
   };
 
   return (
-    <main className="min-h-screen pb-28 relative bg-gradient-to-br from-[#FADCFE] via-[#FEFDF9] to-[#C7F3F6] text-[#262A56] font-sans overflow-x-hidden selection:bg-[#B8AEE3]/50">
+    <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
       
-      {/* 🌟 Pastel Ambient Light Orbs (Exact Palette) 🌟 */}
-      <div className="fixed -top-28 -left-24 w-[460px] h-[460px] rounded-full bg-[#B8AEE3]/55 blur-[130px] z-0 pointer-events-none"></div>
-      <div className="fixed top-[18%] right-[-8%] w-[440px] h-[440px] rounded-full bg-[#A4C6E9]/60 blur-[130px] z-0 pointer-events-none"></div>
-      <div className="fixed bottom-[-10%] left-[25%] w-[460px] h-[460px] rounded-full bg-[#C7F3F6]/75 blur-[130px] z-0 pointer-events-none"></div>
+      {/* 🌟 Animated Shooting Stars, Twinkling Sky & Crescent Moon 🌟 */}
+      <CelestialBackground />
 
       <div className="relative z-10">
         <Navbar />
 
         <div className="max-w-5xl mx-auto px-4 mt-2">
           
-          {/* ==================== PASTEL 3D GLASS HERO GAME BANNER ==================== */}
+          {/* ==================== CELESTIAL 3D GLASS HERO GAME BANNER ==================== */}
           <div className={`relative w-full p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center md:items-start mb-8 mt-2 ${glassIridescentCard}`}>
             
-            <div className="pointer-events-none absolute -top-10 -right-10 w-64 h-64 bg-[#B8AEE3]/40 rounded-full blur-[80px]"></div>
+            <div className="pointer-events-none absolute -top-10 -right-10 w-64 h-64 bg-[#C3A9E0]/25 rounded-full blur-[80px]"></div>
 
-            <div className="absolute right-[-10px] md:right-8 top-1/2 -translate-y-1/2 w-32 h-32 md:w-[250px] md:h-[250px] opacity-20 md:opacity-65 pointer-events-none flex items-center justify-center transition-all">
+            <div className="absolute right-[-10px] md:right-8 top-1/2 -translate-y-1/2 w-32 h-32 md:w-[250px] md:h-[250px] opacity-20 md:opacity-70 pointer-events-none flex items-center justify-center transition-all">
               <img 
                 src="/painggyi-logo-clear.png" 
                 alt="Paing Gyi Logo" 
-                className="w-full h-full object-contain drop-shadow-[0_12px_25px_rgba(131,139,204,0.35)]" 
+                className="w-full h-full object-contain drop-shadow-[0_12px_30px_rgba(14,10,48,0.65)]" 
               />
             </div>
 
             <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 w-full md:w-[70%]">
               
-              <div className="w-20 h-20 md:w-28 md:h-28 flex-shrink-0 rounded-[1.25rem] overflow-hidden border-2 border-[#FEFDF9] bg-[#FEFDF9]/60 shadow-[0_12px_28px_rgba(131,139,204,0.3)]">
+              <div className="w-20 h-20 md:w-28 md:h-28 flex-shrink-0 rounded-[1.25rem] overflow-hidden border border-[#C3A9E0]/45 bg-[#281E76]/70 shadow-[0_14px_30px_rgba(14,10,48,0.65),inset_0_1px_2px_rgba(255,255,255,0.45)]">
                 <img src={game.img} alt={game.name} className="w-full h-full object-cover" />
               </div>
 
               <div className="text-center md:text-left flex flex-col justify-center pt-1">
-                <h1 className="text-xl md:text-[28px] font-black tracking-tight leading-tight text-[#262A56]">
+                <h1 className="text-xl md:text-[28px] font-black tracking-tight leading-tight bg-gradient-to-r from-[#F5F0DC] via-white to-[#C3A9E0] bg-clip-text text-transparent">
                   {game.name}
                 </h1>
-                <p className="text-xs md:text-sm text-[#838BCC] font-bold mt-1">{game.sub}</p>
+                <p className="text-xs md:text-sm text-[#8ee3fc] font-semibold mt-1">{game.sub}</p>
                 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-[10px] md:text-xs font-bold text-[#494E7A] mt-3">
-                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-amber-500 text-sm">★</span> Verified Service</span>
-                  <span className="text-[#838BCC]/40">•</span>
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-[10px] md:text-xs font-bold text-[#F5F0DC]/85 mt-3">
+                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-amber-300 text-sm">★</span> Verified Service</span>
+                  <span className="text-[#C3A9E0]/35">•</span>
                   <span className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="text-[#838BCC] text-sm">👥</span> 
+                    <span className="text-[#8ee3fc] text-sm">👥</span> 
                     {orderCount > 0 ? `${orderCount} players` : 'Active players'}
                   </span>
-                  <span className="text-[#838BCC]/40">•</span>
-                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-emerald-500 text-sm">⚡</span> Fast process</span>
+                  <span className="text-[#C3A9E0]/35">•</span>
+                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-emerald-300 text-sm">⚡</span> Fast process</span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-4">
-                  <span className="px-3 py-1.5 bg-[#FEFDF9]/75 border border-[#FEFDF9] text-[#262A56] text-[9px] md:text-[10px] font-extrabold rounded-full backdrop-blur-xl shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-                    <svg className="w-3 h-3 text-[#838BCC]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  <span className="px-3 py-1.5 bg-[#281E76]/65 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full backdrop-blur-xl flex items-center gap-1.5 whitespace-nowrap">
+                    <svg className="w-3 h-3 text-[#8ee3fc]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     CS 24/7
                   </span>
-                  <span className="px-3 py-1.5 bg-[#FEFDF9]/75 border border-[#FEFDF9] text-[#262A56] text-[9px] md:text-[10px] font-extrabold rounded-full backdrop-blur-xl shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-                    <svg className="w-3 h-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                  <span className="px-3 py-1.5 bg-[#281E76]/65 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full backdrop-blur-xl flex items-center gap-1.5 whitespace-nowrap">
+                    <svg className="w-3 h-3 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                     Instant Process
                   </span>
-                  <span className="px-3 py-1.5 bg-[#FEFDF9]/75 border border-[#FEFDF9] text-[#262A56] text-[9px] md:text-[10px] font-extrabold rounded-full backdrop-blur-xl shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-                    <svg className="w-3 h-3 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  <span className="px-3 py-1.5 bg-[#281E76]/65 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full backdrop-blur-xl flex items-center gap-1.5 whitespace-nowrap">
+                    <svg className="w-3 h-3 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     100% Safe
                   </span>
                 </div>
@@ -719,19 +719,19 @@ export default function TopupPage() {
               {/* ==================== STEP 01: CHOOSE NOMINAL AMOUNT ==================== */}
               <section>
                 <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black text-[#838BCC]/45 select-none">01</span>
+                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">01</span>
                   <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-[#262A56]">Choose Nominal Amount</h2>
-                    <p className="text-[#565B89] text-[9px] md:text-[11px] font-semibold">Pick the {game.name} amount you want to top up</p>
+                    <h2 className="text-base md:text-lg font-black text-white">Choose Nominal Amount</h2>
+                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Pick the {game.name} amount you want to top up</p>
                   </div>
                 </div>
 
                 {isLoadingPrices ? (
-                  <div className={`text-center text-[#565B89] py-10 font-bold animate-pulse text-sm ${glassSubCard}`}>
+                  <div className={`text-center text-[#C3A9E0] py-10 font-medium animate-pulse text-sm ${glassSubCard}`}>
                     Loading packages...
                   </div>
                 ) : displayPackages.length === 0 ? (
-                  <div className={`text-center text-[#565B89] py-10 text-sm font-semibold ${glassSubCard}`}>No items available yet.</div>
+                  <div className={`text-center text-[#C3A9E0]/60 py-10 text-sm ${glassSubCard}`}>No items available yet.</div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 md:gap-3.5">
                     {displayPackages.map((pkg: any) => {
@@ -742,24 +742,24 @@ export default function TopupPage() {
                           onClick={() => setSelectedPkg(pkg)}
                           className={`relative p-3 md:p-4 rounded-2xl text-left transition-all duration-200 overflow-hidden h-full flex flex-col justify-between ${
                             isSelected
-                              ? 'bg-gradient-to-br from-[#838BCC] to-[#B8AEE3] text-[#FEFDF9] border-2 border-[#FEFDF9] shadow-[0_14px_30px_rgba(131,139,204,0.42),inset_0_1px_1px_rgba(254,253,249,0.7)] -translate-y-0.5'
-                              : 'bg-[#FEFDF9]/65 backdrop-blur-xl border border-[#FEFDF9] hover:border-[#A4C6E9] hover:bg-[#FEFDF9]/85 shadow-[0_10px_24px_rgba(131,139,204,0.14),inset_0_1px_2px_rgba(254,253,249,1)]'
+                              ? 'bg-gradient-to-br from-[#4C9AB2]/65 via-[#413C8F]/80 to-[#C3A9E0]/55 backdrop-blur-2xl border-2 border-[#C3A9E0] shadow-[0_14px_30px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] -translate-y-0.5'
+                              : 'bg-[#281E76]/55 backdrop-blur-xl border border-[#C3A9E0]/25 hover:border-[#C3A9E0]/55 hover:bg-[#413C8F]/60 shadow-[0_10px_25px_rgba(14,10,48,0.45)]'
                           }`}
                         >
                           {isSelected && (
-                            <div className="absolute top-0 right-0 bg-[#FEFDF9]/30 backdrop-blur-md rounded-bl-xl p-1.5 border-b border-l border-[#FEFDF9]/50">
-                              <svg className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#FEFDF9]" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                            <div className="absolute top-0 right-0 bg-gradient-to-bl from-[#4C9AB2] to-[#C3A9E0] rounded-bl-xl p-1.5 shadow-md border-b border-l border-white/40">
+                              <svg className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#191252]" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
                             </div>
                           )}
                           <div>
-                            <div className={`text-xs md:text-sm mb-1 line-clamp-2 font-black ${isSelected ? 'text-[#FEFDF9]' : 'text-[#262A56]'}`}>
+                            <div className="text-xs md:text-sm mb-1 line-clamp-2 text-white font-bold">
                               {pkg.name}
                             </div>
-                            <div className={`text-[9px] md:text-[10px] mb-2 md:mb-3 font-semibold ${isSelected ? 'text-[#FEFDF9]/80' : 'text-[#565B89]'}`}>
+                            <div className={`text-[9px] md:text-[10px] mb-2 md:mb-3 ${isSelected ? 'text-[#F5F0DC]/90' : 'text-[#C3A9E0]/60'}`}>
                               {pkg.bonus || 'No bonus'}
                             </div>
                           </div>
-                          <div className={`text-xs md:text-sm font-black mt-auto pt-2 border-t ${isSelected ? 'text-[#C7F3F6] border-[#FEFDF9]/30' : 'text-[#838BCC] border-[#A4C6E9]/35'}`}>
+                          <div className={`text-xs md:text-sm font-black mt-auto pt-2 border-t ${isSelected ? 'text-[#F5F0DC] border-white/30' : 'text-[#8ee3fc] border-[#C3A9E0]/20'}`}>
                             {pkg.price.toLocaleString()} Ks
                           </div>
                         </button>
@@ -772,10 +772,10 @@ export default function TopupPage() {
               {/* ==================== STEP 02: GAME ACCOUNT DATA ==================== */}
               <section>
                 <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black text-[#838BCC]/45 select-none">02</span>
+                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">02</span>
                   <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-[#262A56]">Game Account Data</h2>
-                    <p className="text-[#565B89] text-[9px] md:text-[11px] font-semibold">Make sure your account details are correct</p>
+                    <h2 className="text-base md:text-lg font-black text-white">Game Account Data</h2>
+                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Make sure your account details are correct</p>
                   </div>
                 </div>
                 
@@ -786,34 +786,34 @@ export default function TopupPage() {
                     <div className="space-y-4">
                       <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
                         <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">User ID <span className="text-[#838BCC]">*</span></label>
+                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">User ID <span className="text-[#8ee3fc]">*</span></label>
                           <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                         </div>
                         <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Server (Zone) ID <span className="text-[#838BCC]">*</span></label>
+                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Server (Zone) ID <span className="text-[#8ee3fc]">*</span></label>
                           <input type="text" placeholder="Enter Zone ID" className={glassInput} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
                         </div>
                       </div>
 
                       {isCheckingId && (
-                        <div className="flex items-center justify-center gap-2 text-[#838BCC] text-xs font-bold py-2">
+                        <div className="flex items-center justify-center gap-2 text-[#8ee3fc] text-xs font-bold py-2">
                            <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                            Checking Account...
                         </div>
                       )}
 
                       {!isCheckingId && idCheckResult.status !== 'idle' && (
-                        <div className={`w-full p-4 rounded-2xl border backdrop-blur-xl shadow-sm ${idCheckResult.status === 'success' ? 'bg-[#C7F3F6]/55 border-emerald-400/50' : 'bg-[#FADCFE]/60 border-rose-400/50'}`}>
+                        <div className={`w-full p-4 rounded-2xl border backdrop-blur-xl ${idCheckResult.status === 'success' ? 'bg-emerald-500/15 border-emerald-400/45' : 'bg-rose-500/15 border-rose-400/45'}`}>
                           {idCheckResult.status === 'success' ? (
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <span className="text-2xl">{idCheckResult.flag}</span>
                                 <div className="flex flex-col">
-                                  <span className="text-[#262A56] font-black text-sm">{idCheckResult.name}</span>
-                                  <span className="text-emerald-700 text-[10px] font-black uppercase">{idCheckResult.region}</span>
+                                  <span className="text-white font-black text-sm">{idCheckResult.name}</span>
+                                  <span className="text-emerald-300 text-[10px] font-bold uppercase">{idCheckResult.region}</span>
                                 </div>
                               </div>
-                              <span className="bg-emerald-500 text-white text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                              <span className="bg-emerald-500/30 border border-emerald-300/45 text-emerald-200 text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1">
                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7"></path></svg> VALID
                               </span>
                             </div>
@@ -821,21 +821,21 @@ export default function TopupPage() {
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="text-2xl">❌</span>
-                                <span className="text-rose-700 font-black text-sm">Account not found</span>
+                                <span className="text-rose-200 font-bold text-sm">Account not found</span>
                               </div>
-                              <span className="bg-rose-500 text-white text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                              <span className="bg-rose-500/30 border border-rose-300/45 text-rose-200 text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1">
                                 INVALID
                               </span>
                             </div>
                           )}
-                          <div className="flex justify-between items-center mt-3 pt-3 border-t border-[#838BCC]/20">
+                          <div className="flex justify-between items-center mt-3 pt-3 border-t border-[#C3A9E0]/20">
                              <div className="flex flex-col">
-                               <span className="text-[#565B89] text-[9px] font-bold uppercase">User ID</span>
-                               <span className="text-[#262A56] text-xs font-black">{userId || '-'}</span>
+                               <span className="text-[#C3A9E0]/65 text-[9px] uppercase">User ID</span>
+                               <span className="text-white text-xs font-bold">{userId || '-'}</span>
                              </div>
                              <div className="flex flex-col text-right">
-                               <span className="text-[#565B89] text-[9px] font-bold uppercase">Server (Zone) ID</span>
-                               <span className="text-[#262A56] text-xs font-black">{zoneId || '-'}</span>
+                               <span className="text-[#C3A9E0]/65 text-[9px] uppercase">Server (Zone) ID</span>
+                               <span className="text-white text-xs font-bold">{zoneId || '-'}</span>
                              </div>
                           </div>
                         </div>
@@ -846,7 +846,7 @@ export default function TopupPage() {
                   {/* 🌟 EAFC & PUBG Form 🌟 */}
                   {(game.inputType === 'pubg' || game.inputType === 'eafc') && (
                     <div>
-                      <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Player ID <span className="text-[#838BCC]">*</span></label>
+                      <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Player ID <span className="text-[#8ee3fc]">*</span></label>
                       <input type="text" placeholder="Enter Player ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                     </div>
                   )}
@@ -854,7 +854,7 @@ export default function TopupPage() {
                   {/* 🌟 CapCut Form 🌟 */}
                   {game.inputType === 'capcut' && (
                     <div>
-                      <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">CapCut User ID <span className="text-[#838BCC]">*</span></label>
+                      <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">CapCut User ID <span className="text-[#8ee3fc]">*</span></label>
                       <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                     </div>
                   )}
@@ -863,16 +863,16 @@ export default function TopupPage() {
                   {game.inputType === 'genshin_global' && (
                     <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
                       <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Genshin UID <span className="text-[#838BCC]">*</span></label>
+                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Genshin UID <span className="text-[#8ee3fc]">*</span></label>
                         <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
                       <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Server <span className="text-[#838BCC]">*</span></label>
+                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Server <span className="text-[#8ee3fc]">*</span></label>
                         <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
-                          <option value="america" className="bg-[#FEFDF9] text-[#262A56]">America</option>
-                          <option value="asia" className="bg-[#FEFDF9] text-[#262A56]">Asia</option>
-                          <option value="europe" className="bg-[#FEFDF9] text-[#262A56]">Europe</option>
-                          <option value="tw_hk_mo" className="bg-[#FEFDF9] text-[#262A56]">TW, HK, MO</option>
+                          <option value="america" className="bg-[#191252] text-white">America</option>
+                          <option value="asia" className="bg-[#191252] text-white">Asia</option>
+                          <option value="europe" className="bg-[#191252] text-white">Europe</option>
+                          <option value="tw_hk_mo" className="bg-[#191252] text-white">TW, HK, MO</option>
                         </select>
                       </div>
                     </div>
@@ -883,31 +883,31 @@ export default function TopupPage() {
                     <div className="space-y-4">
                       <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
                         <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">HoYoverse Email <span className="text-[#838BCC]">*</span></label>
+                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">HoYoverse Email <span className="text-[#8ee3fc]">*</span></label>
                           <input type="email" placeholder="Email Address" className={glassInput} value={email} onChange={(e) => setEmail(e.target.value)} />
                         </div>
                         <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Password <span className="text-[#838BCC]">*</span></label>
+                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Password <span className="text-[#8ee3fc]">*</span></label>
                           <input type="password" placeholder="Password" className={glassInput} value={password} onChange={(e) => setPassword(e.target.value)} />
                         </div>
                       </div>
                       <div>
-                        <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Genshin UID <span className="text-[#838BCC]">*</span></label>
+                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Genshin UID <span className="text-[#8ee3fc]">*</span></label>
                         <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
-                      <p className="text-[#838BCC] text-[10px] font-bold italic">* HoYoverse (Email/Password) ဖြင့်သာ Login ဝင်၍ရပါမည်။</p>
+                      <p className="text-[#F5F0DC] text-[10px] italic">* HoYoverse (Email/Password) ဖြင့်သာ Login ဝင်၍ရပါမည်။</p>
                     </div>
                   )}
 
                   {/* 🌟 Gift Cards (Email/Username) Form 🌟 */}
                   {(game.inputType === 'username' || game.inputType === 'email') && (
                     <div>
-                      <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">
-                        {['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) ? 'Email Address' : 'Account Info'} <span className="text-[#838BCC]">*</span>
+                      <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">
+                        {['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) ? 'Email Address' : 'Account Info'} <span className="text-[#8ee3fc]">*</span>
                       </label>
                       <input type="text" placeholder={['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) ? "Enter your email to receive code" : "Enter username or email"} className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       {['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) && (
-                        <p className="text-[#838BCC] text-[10px] font-bold italic mt-2">* Redeem Code (ကုဒ်) ကို ထည့်သွင်းထားသော Email သို့ ပို့ပေးပါမည်။</p>
+                        <p className="text-[#F5F0DC] text-[10px] italic mt-2">* Redeem Code (ကုဒ်) ကို ထည့်သွင်းထားသော Email သို့ ပို့ပေးပါမည်။</p>
                       )}
                     </div>
                   )}
@@ -916,17 +916,17 @@ export default function TopupPage() {
                   {game.inputType === 'heartopia' && (
                     <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
                       <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">User ID <span className="text-[#838BCC]">*</span></label>
+                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">User ID <span className="text-[#8ee3fc]">*</span></label>
                         <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
                       <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-black text-[#494E7A] mb-1.5 md:mb-2 block uppercase tracking-wider">Server <span className="text-[#838BCC]">*</span></label>
+                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Server <span className="text-[#8ee3fc]">*</span></label>
                         <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
-                          <option value="America" className="bg-[#FEFDF9] text-[#262A56]">America</option>
-                          <option value="Asia" className="bg-[#FEFDF9] text-[#262A56]">Asia</option>
-                          <option value="Global" className="bg-[#FEFDF9] text-[#262A56]">Global</option>
-                          <option value="SEA" className="bg-[#FEFDF9] text-[#262A56]">SEA</option>
-                          <option value="TW,HK,MO" className="bg-[#FEFDF9] text-[#262A56]">TW,HK,MO</option>
+                          <option value="America" className="bg-[#191252] text-white">America</option>
+                          <option value="Asia" className="bg-[#191252] text-white">Asia</option>
+                          <option value="Global" className="bg-[#191252] text-white">Global</option>
+                          <option value="SEA" className="bg-[#191252] text-white">SEA</option>
+                          <option value="TW,HK,MO" className="bg-[#191252] text-white">TW,HK,MO</option>
                         </select>
                       </div>
                     </div>
@@ -937,10 +937,10 @@ export default function TopupPage() {
               {/* ==================== STEP 03: CHOOSE PAYMENT METHOD ==================== */}
               <section>
                 <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black text-[#838BCC]/45 select-none">03</span>
+                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">03</span>
                   <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-[#262A56]">Choose Payment Method</h2>
-                    <p className="text-[#565B89] text-[9px] md:text-[11px] font-semibold">Various payment methods available</p>
+                    <h2 className="text-base md:text-lg font-black text-white">Choose Payment Method</h2>
+                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Various payment methods available</p>
                   </div>
                 </div>
 
@@ -953,22 +953,22 @@ export default function TopupPage() {
                         onClick={() => setPaymentMethod(pm.id)}
                         className={`relative p-3 md:p-3.5 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-200 ${
                           isSelected
-                            ? 'bg-gradient-to-br from-[#838BCC] to-[#B8AEE3] text-[#FEFDF9] border-2 border-[#FEFDF9] shadow-[0_12px_28px_rgba(131,139,204,0.42),inset_0_1px_1px_rgba(254,253,249,0.7)] -translate-y-0.5'
-                            : 'bg-[#FEFDF9]/65 backdrop-blur-xl border border-[#FEFDF9] hover:border-[#A4C6E9] hover:bg-[#FEFDF9]/85 shadow-[0_10px_24px_rgba(131,139,204,0.14),inset_0_1px_2px_rgba(254,253,249,1)]'
+                            ? 'bg-gradient-to-br from-[#4C9AB2]/65 via-[#413C8F]/80 to-[#C3A9E0]/55 backdrop-blur-2xl border-2 border-[#C3A9E0] shadow-[0_12px_28px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] -translate-y-0.5'
+                            : 'bg-[#281E76]/55 backdrop-blur-xl border border-[#C3A9E0]/25 hover:border-[#C3A9E0]/55 hover:bg-[#413C8F]/60 shadow-[0_10px_25px_rgba(14,10,48,0.45)]'
                         }`}
                       >
-                        <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-[#FEFDF9] border border-[#A4C6E9]/30 flex items-center justify-center p-1 overflow-hidden shadow-sm mb-0.5">
+                        <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-white/95 border border-white flex items-center justify-center p-1 overflow-hidden shadow-md mb-0.5">
                           <img
                             src={pm.img}
                             alt={pm.name}
                             className="w-full h-full object-contain"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
-                              e.currentTarget.parentElement!.innerHTML = `<span class="text-[#838BCC] font-black text-xs">${pm.name.charAt(0)}</span>`;
+                              e.currentTarget.parentElement!.innerHTML = `<span class="text-[#281E76] font-black text-xs">${pm.name.charAt(0)}</span>`;
                             }}
                           />
                         </div>
-                        <span className={`text-[10px] md:text-xs font-bold text-center ${isSelected ? 'text-[#FEFDF9]' : 'text-[#262A56]'}`}>
+                        <span className={`text-[10px] md:text-xs font-bold text-center ${isSelected ? 'text-white' : 'text-[#C3A9E0]'}`}>
                           {pm.name}
                         </span>
                       </button>
@@ -978,44 +978,44 @@ export default function TopupPage() {
               </section>
             </div>
 
-            {/* ==================== RIGHT COLUMN: PASTEL 3D GLASS ORDER SUMMARY ==================== */}
+            {/* ==================== RIGHT COLUMN: CELESTIAL 3D GLASS ORDER SUMMARY ==================== */}
             <div className="lg:col-span-1">
               <div className={`sticky top-24 p-5 md:p-6 ${glassIridescentCard}`}>
-                <h3 className="text-[#838BCC] text-[10px] md:text-xs font-black uppercase tracking-widest mb-4 border-b border-[#A4C6E9]/45 pb-3">
+                <h3 className="text-[#C3A9E0] text-[10px] md:text-xs font-black uppercase tracking-widest mb-4 border-b border-[#C3A9E0]/25 pb-3">
                   Order Summary
                 </h3>
                 
                 <div className="flex items-center gap-3 mb-5">
-                  <img src={game.img} alt={game.name} className="w-11 h-11 md:w-12 md:h-12 rounded-xl object-cover border-2 border-[#FEFDF9] shadow-md" />
+                  <img src={game.img} alt={game.name} className="w-11 h-11 md:w-12 md:h-12 rounded-xl object-cover border border-[#C3A9E0]/45 shadow-md" />
                   <div>
-                    <h4 className="text-[#262A56] font-black text-xs md:text-sm">{game.name}</h4>
-                    <p className="text-[#838BCC] text-[10px] md:text-xs font-bold mt-0.5">{selectedPkg ? selectedPkg.name : 'No amount selected'}</p>
+                    <h4 className="text-white font-black text-xs md:text-sm">{game.name}</h4>
+                    <p className="text-[#8ee3fc] text-[10px] md:text-xs font-bold mt-0.5">{selectedPkg ? selectedPkg.name : 'No amount selected'}</p>
                   </div>
                 </div>
 
                 <div className="space-y-3.5 mb-5">
-                  <div className="bg-[#FEFDF9]/65 p-3 rounded-xl border border-[#FEFDF9]">
-                    <p className="text-[#565B89] text-[9px] md:text-[10px] font-bold uppercase tracking-wider mb-0.5">Target Account</p>
-                    <p className="text-[#262A56] text-[11px] md:text-xs font-bold italic break-words">{getTargetAccountText()}</p>
+                  <div className="bg-[#191252]/55 p-3 rounded-xl border border-[#C3A9E0]/25">
+                    <p className="text-[#C3A9E0]/65 text-[9px] md:text-[10px] uppercase tracking-wider mb-0.5">Target Account</p>
+                    <p className="text-white text-[11px] md:text-xs font-semibold italic break-words">{getTargetAccountText()}</p>
                   </div>
-                  <div className="bg-[#FEFDF9]/65 p-3 rounded-xl border border-[#FEFDF9]">
-                    <p className="text-[#565B89] text-[9px] md:text-[10px] font-bold uppercase tracking-wider mb-0.5">Payment Method</p>
-                    <p className="text-[#262A56] text-[11px] md:text-xs font-bold italic">
+                  <div className="bg-[#191252]/55 p-3 rounded-xl border border-[#C3A9E0]/25">
+                    <p className="text-[#C3A9E0]/65 text-[9px] md:text-[10px] uppercase tracking-wider mb-0.5">Payment Method</p>
+                    <p className="text-white text-[11px] md:text-xs font-semibold italic">
                       {paymentMethod ? paymentMethods.find(p => p.id === paymentMethod)?.name : 'Not selected'}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-[#A4C6E9]/40 pt-4 mb-3">
+                <div className="space-y-2 border-t border-[#C3A9E0]/25 pt-4 mb-3">
                   <div className="flex justify-between text-[11px] md:text-xs">
-                    <span className="text-[#565B89] font-semibold">Subtotal</span>
-                    <span className="text-[#262A56] font-black">{selectedPkg ? selectedPkg.price.toLocaleString() : 0} Ks</span>
+                    <span className="text-[#C3A9E0]/80">Subtotal</span>
+                    <span className="text-white font-bold">{selectedPkg ? selectedPkg.price.toLocaleString() : 0} Ks</span>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center border-t border-[#A4C6E9]/40 pt-4 mb-6">
-                  <span className="text-[#262A56] font-black text-xs md:text-sm">Total Payment</span>
-                  <span className="text-[#838BCC] font-black text-lg md:text-xl">
+                <div className="flex justify-between items-center border-t border-[#C3A9E0]/25 pt-4 mb-6">
+                  <span className="text-white font-bold text-xs md:text-sm">Total Payment</span>
+                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl drop-shadow-[0_0_12px_rgba(245,240,220,0.35)]">
                     {selectedPkg ? selectedPkg.price.toLocaleString() : 0} Ks
                   </span>
                 </div>
@@ -1026,7 +1026,7 @@ export default function TopupPage() {
                   className={`w-full py-3.5 rounded-2xl font-black text-xs md:text-sm uppercase tracking-wider transition-all duration-300 ${
                     isFormValid
                       ? `${primaryGlassBtn} hover:-translate-y-0.5`
-                      : 'bg-[#A4C6E9]/25 border border-[#FEFDF9]/70 text-[#565B89]/60 cursor-not-allowed'
+                      : 'bg-[#191252]/55 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed'
                   }`}
                 >
                   {!isFormValid ? 'Complete data first' : 'Buy Now'}
@@ -1041,69 +1041,69 @@ export default function TopupPage() {
         <BottomNav />
       </div>
 
-      {/* ==================== PASTEL 3D GLASS PAYMENT MODAL ==================== */}
+      {/* ==================== CELESTIAL 3D GLASS PAYMENT MODAL ==================== */}
       {showPaymentModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#262A56]/35 px-4 backdrop-blur-md">
-          <div className="bg-gradient-to-br from-[#FEFDF9]/95 via-[#FADCFE]/65 to-[#C7F3F6]/65 backdrop-blur-2xl p-5 md:p-7 rounded-3xl border-2 border-[#FEFDF9] w-full max-w-md shadow-[0_25px_60px_rgba(131,139,204,0.4),inset_0_1px_2px_rgba(254,253,249,1)] relative text-[#262A56] overflow-hidden">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/80 px-4 backdrop-blur-xl">
+          <div className="bg-gradient-to-br from-[#281E76]/95 via-[#413C8F]/90 to-[#191252]/95 backdrop-blur-2xl p-5 md:p-7 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-md shadow-[0_25px_60px_rgba(14,10,48,0.85),inset_0_1px_2px_rgba(255,255,255,0.4)] relative text-white overflow-hidden">
 
             <button
               onClick={() => setShowPaymentModal(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#FEFDF9]/80 border border-[#A4C6E9]/50 text-[#565B89] hover:text-[#262A56] flex items-center justify-center text-sm font-bold transition-all"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#191252]/70 border border-[#C3A9E0]/35 text-[#C3A9E0] hover:text-white flex items-center justify-center text-sm transition-all"
             >
               ✕
             </button>
             
-            <h3 className="text-lg md:text-xl font-black text-[#262A56] mb-1.5">
+            <h3 className="text-lg md:text-xl font-black bg-gradient-to-r from-[#F5F0DC] to-[#C3A9E0] bg-clip-text text-transparent mb-1.5">
               ငွေပေးချေရန်
             </h3>
             
             {paymentMethod === 'wallet' ? (
-              <p className="text-[#565B89] text-[11px] md:text-xs font-semibold mb-5">သင့် Wallet ဖြင့် အလိုအလျောက် ပေးချေပါမည်။</p>
+              <p className="text-[#C3A9E0]/80 text-[11px] md:text-xs mb-5">သင့် Wallet ဖြင့် အလိုအလျောက် ပေးချေပါမည်။</p>
             ) : (
-              <p className="text-[#565B89] text-[11px] md:text-xs font-semibold mb-5">အောက်ပါအကောင့်သို့ ငွေလွှဲပြီး ပြေစာ (Screenshot) တင်ပေးပါ။</p>
+              <p className="text-[#C3A9E0]/80 text-[11px] md:text-xs mb-5">အောက်ပါအကောင့်သို့ ငွေလွှဲပြီး ပြေစာ (Screenshot) တင်ပေးပါ။</p>
             )}
 
             {paymentMethod !== 'wallet' && (
-              <div className="bg-[#FEFDF9]/80 p-4 md:p-5 rounded-2xl border border-[#FEFDF9] mb-5 shadow-sm relative z-10">
+              <div className="bg-gradient-to-br from-[#4C9AB2]/25 via-[#281E76]/70 to-[#C3A9E0]/25 p-4 md:p-5 rounded-2xl border border-[#C3A9E0]/35 mb-5 relative z-10">
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-[#565B89] text-[10px] md:text-xs uppercase font-bold tracking-wider">Pay To:</span>
-                  <span className="text-[#FEFDF9] font-black text-xs uppercase bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] px-3 py-1 rounded-full">
+                  <span className="text-[#C3A9E0]/75 text-[10px] md:text-xs uppercase font-bold tracking-wider">Pay To:</span>
+                  <span className="text-[#191252] font-black text-xs uppercase bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] px-3 py-1 rounded-full">
                     {paymentMethod}
                   </span>
                 </div>
-                <div className="text-[#262A56] text-xl md:text-2xl font-black tracking-widest mt-2 select-all">
+                <div className="text-white text-xl md:text-2xl font-black tracking-widest mt-2 select-all">
                   {adminAccounts[paymentMethod]?.phone}
                 </div>
-                <div className="text-[#565B89] font-bold text-xs md:text-sm mt-1">အမည်: {adminAccounts[paymentMethod]?.name}</div>
+                <div className="text-[#C3A9E0] text-xs md:text-sm mt-1">အမည်: {adminAccounts[paymentMethod]?.name}</div>
                 
-                <div className="flex justify-between items-end mt-4 pt-3.5 border-t border-[#A4C6E9]/40">
-                  <span className="text-[#565B89] font-bold text-[10px] md:text-xs">ကျသင့်ငွေ</span>
-                  <span className="text-[#838BCC] font-black text-lg md:text-xl">{selectedPkg?.price.toLocaleString()} Ks</span>
+                <div className="flex justify-between items-end mt-4 pt-3.5 border-t border-[#C3A9E0]/25">
+                  <span className="text-[#C3A9E0]/80 text-[10px] md:text-xs">ကျသင့်ငွေ</span>
+                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{selectedPkg?.price.toLocaleString()} Ks</span>
                 </div>
               </div>
             )}
 
             {paymentMethod === 'wallet' ? (
               <div className="mb-6 relative z-10">
-                <label className="block text-[#494E7A] text-[10px] md:text-xs font-black mb-2 uppercase tracking-wider">Your Account Email</label>
-                <div className="w-full bg-[#FEFDF9]/80 border border-[#A4C6E9]/50 rounded-xl px-4 py-3 text-[#262A56] text-xs md:text-sm font-bold opacity-85 cursor-not-allowed overflow-hidden text-ellipsis">
+                <label className="block text-[#C3A9E0] text-[10px] md:text-xs font-bold mb-2 uppercase tracking-wider">Your Account Email</label>
+                <div className="w-full bg-[#191252]/70 border border-[#C3A9E0]/30 rounded-xl px-4 py-3 text-white text-xs md:text-sm font-bold opacity-85 cursor-not-allowed overflow-hidden text-ellipsis">
                   {userEmail || 'Please Login First'}
                 </div>
-                <div className="flex justify-between items-end mt-4 pt-4 border-t border-[#A4C6E9]/40">
-                  <span className="text-[#565B89] font-bold text-[10px] md:text-xs">ဖြတ်တောက်မည့်ငွေ</span>
-                  <span className="text-[#838BCC] font-black text-lg md:text-xl">{selectedPkg?.price.toLocaleString()} Ks</span>
+                <div className="flex justify-between items-end mt-4 pt-4 border-t border-[#C3A9E0]/25">
+                  <span className="text-[#C3A9E0]/80 text-[10px] md:text-xs">ဖြတ်တောက်မည့်ငွေ</span>
+                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{selectedPkg?.price.toLocaleString()} Ks</span>
                 </div>
               </div>
             ) : (
               <div className="mb-6 relative z-10">
-                <label className="block text-[#494E7A] text-[10px] md:text-xs font-black mb-2.5 uppercase tracking-wider">
-                  ငွေလွှဲပြေစာ (Screenshot) ရွေးရန် <span className="text-[#838BCC]">*</span>
+                <label className="block text-[#C3A9E0] text-[10px] md:text-xs font-bold mb-2.5 uppercase tracking-wider">
+                  ငွေလွှဲပြေစာ (Screenshot) ရွေးရန် <span className="text-[#8ee3fc]">*</span>
                 </label>
                 <input 
                   type="file" 
                   accept="image/*" 
                   onChange={(e) => setSlipFile(e.target.files?.[0] || null)} 
-                  className="w-full text-[11px] md:text-xs text-[#262A56] font-semibold file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-[#FEFDF9]/70 file:text-[11px] file:font-black file:bg-gradient-to-r file:from-[#838BCC] file:to-[#B8AEE3] file:text-[#FEFDF9] hover:file:opacity-90 cursor-pointer border-2 border-dashed border-[#A4C6E9] bg-[#FEFDF9]/75 rounded-2xl p-2 transition-all" 
+                  className="w-full text-[11px] md:text-xs text-[#C3A9E0] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-[#C3A9E0]/50 file:text-[11px] file:font-black file:bg-gradient-to-r file:from-[#4C9AB2] file:to-[#C3A9E0] file:text-[#191252] hover:file:opacity-90 cursor-pointer border border-dashed border-[#C3A9E0]/40 bg-[#191252]/55 rounded-2xl p-2 transition-all" 
                 />
               </div>
             )}
@@ -1113,7 +1113,7 @@ export default function TopupPage() {
               disabled={isUploading || (paymentMethod !== 'wallet' && !slipFile)} 
               className={`w-full py-3.5 md:py-4 rounded-2xl font-black text-xs md:text-sm uppercase tracking-wider transition-all relative z-10 ${
                 (!slipFile && paymentMethod !== 'wallet') || isUploading 
-                  ? 'bg-[#A4C6E9]/30 border border-[#FEFDF9]/70 text-[#565B89]/60 cursor-not-allowed' 
+                  ? 'bg-[#191252]/65 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed' 
                   : primaryGlassBtn
               }`}
             >
@@ -1123,15 +1123,15 @@ export default function TopupPage() {
         </div>
       )}
 
-      {/* ==================== PASTEL 3D GLASS ORDER SUCCESS MODAL ==================== */}
+      {/* ==================== CELESTIAL 3D GLASS ORDER SUCCESS MODAL ==================== */}
       {orderSuccess && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#262A56]/35 px-4 backdrop-blur-md transition-opacity duration-300">
-          <div className="bg-gradient-to-br from-[#FEFDF9]/95 via-[#C7F3F6]/65 to-[#FADCFE]/65 backdrop-blur-2xl p-6 md:p-8 rounded-3xl text-center max-w-sm w-full border-2 border-[#FEFDF9] shadow-[0_25px_60px_rgba(131,139,204,0.4),inset_0_1px_2px_rgba(254,253,249,1)] relative overflow-hidden">
-            <div className="w-14 h-14 md:w-16 md:h-16 bg-emerald-500/20 border-2 border-emerald-400/50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm relative z-10">
-              <svg className="w-7 h-7 md:w-8 md:h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/80 px-4 backdrop-blur-xl transition-opacity duration-300">
+          <div className="bg-gradient-to-br from-[#281E76]/95 via-[#413C8F]/90 to-[#191252]/95 backdrop-blur-2xl p-6 md:p-8 rounded-3xl text-center max-w-sm w-full border border-[#C3A9E0]/45 shadow-[0_25px_60px_rgba(14,10,48,0.85)] relative overflow-hidden">
+            <div className="w-14 h-14 md:w-16 md:h-16 bg-emerald-500/25 border border-emerald-300/50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[0_0_25px_rgba(52,211,153,0.4)] relative z-10">
+              <svg className="w-7 h-7 md:w-8 md:h-8 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
             </div>
-            <h2 className="font-black text-lg md:text-xl mb-1.5 text-[#262A56] relative z-10">Order Successful!</h2>
-            <p className="text-[#565B89] font-semibold text-xs mb-6 relative z-10">Admin will process your order shortly.</p>
+            <h2 className="font-black text-lg md:text-xl mb-1.5 text-white relative z-10">Order Successful!</h2>
+            <p className="text-[#C3A9E0]/80 text-xs mb-6 relative z-10">Admin will process your order shortly.</p>
             <button 
               onClick={() => window.location.href = '/'} 
               className={`relative z-10 inline-block font-black py-3 px-8 rounded-2xl w-full transition-all text-xs md:text-sm ${primaryGlassBtn}`}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import CelestialBackground from '../../components/CelestialBackground';
 import { supabase } from '../../lib/supabase';
 
 export default function LoginPage() {
@@ -50,31 +51,29 @@ export default function LoginPage() {
     }
   };
 
-  // ✨ Exact Palette Pastel 3D Glassmorphism Tokens ✨
+  // ✨ Celestial Dreams 3D Glass Input ✨
   const glassInput =
-    'w-full bg-[#FEFDF9]/85 border border-[#A4C6E9]/60 rounded-xl px-4 py-3.5 text-[#262A56] placeholder-[#565B89]/60 text-sm font-semibold focus:outline-none focus:border-[#838BCC] focus:bg-[#FEFDF9] focus:ring-2 focus:ring-[#B8AEE3]/45 transition-all shadow-[inset_0_1px_2px_rgba(131,139,204,0.1)]';
+    'w-full bg-[#191252]/65 border border-[#C3A9E0]/30 rounded-xl px-4 py-3.5 text-white placeholder-[#C3A9E0]/50 text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] focus:bg-[#191252]/85 focus:ring-2 focus:ring-[#4C9AB2]/35 transition-all shadow-[inset_0_1px_1px_rgba(195,169,224,0.2)]';
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#FADCFE] via-[#FEFDF9] to-[#C7F3F6] text-[#262A56] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans selection:bg-[#B8AEE3]/50">
+    <main className="min-h-screen bg-[#191252] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans selection:bg-[#C3A9E0]/40">
       
-      {/* 🌟 Pastel Ambient Light Orbs (Exact Palette) 🌟 */}
-      <div className="pointer-events-none fixed -top-28 -left-24 w-[440px] h-[440px] rounded-full bg-[#B8AEE3]/55 blur-[130px]" />
-      <div className="pointer-events-none fixed top-[25%] -right-24 w-[420px] h-[420px] rounded-full bg-[#A4C6E9]/60 blur-[130px]" />
-      <div className="pointer-events-none fixed -bottom-28 left-[30%] w-[440px] h-[440px] rounded-full bg-[#C7F3F6]/75 blur-[130px]" />
+      {/* 🌟 Animated Shooting Stars, Twinkling Sky & Crescent Moon 🌟 */}
+      <CelestialBackground />
       
-      {/* ==================== PASTEL 3D GLASS LOGIN CARD ==================== */}
-      <div className="w-full max-w-[410px] bg-gradient-to-br from-[#FEFDF9]/80 via-[#FADCFE]/45 to-[#C7F3F6]/45 backdrop-blur-2xl rounded-[2rem] border-2 border-[#FEFDF9] p-6 sm:p-8 shadow-[0_24px_55px_rgba(131,139,204,0.3),inset_0_1px_2px_rgba(254,253,249,1)] relative z-10 overflow-hidden">
+      {/* ==================== CELESTIAL 3D GLASS LOGIN CARD ==================== */}
+      <div className="w-full max-w-[410px] bg-gradient-to-br from-[#C3A9E0]/30 via-[#413C8F]/55 to-[#4C9AB2]/35 backdrop-blur-2xl rounded-[2rem] border border-[#C3A9E0]/45 p-6 sm:p-8 shadow-[0_25px_60px_rgba(14,10,48,0.85),inset_0_1px_2px_rgba(255,255,255,0.45)] relative z-10 overflow-hidden">
         
         {/* Logo */}
         <div className="flex justify-center mb-6 relative z-10">
           <Link href="/">
-            <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#FEFDF9] bg-[#FEFDF9] shadow-[0_12px_28px_rgba(131,139,204,0.35)] transition-transform hover:scale-105">
+            <div className="w-20 h-20 rounded-2xl overflow-hidden border border-[#C3A9E0]/50 bg-[#281E76]/75 shadow-[0_14px_30px_rgba(14,10,48,0.6),inset_0_1px_2px_rgba(255,255,255,0.45)] transition-transform hover:scale-105">
               <img
                 src="/new-logo.jpg"
                 alt="Paing Gyi Shop"
                 className="w-full h-full object-cover"
                 onError={(e) => {
-                  e.currentTarget.src = 'https://ui-avatars.com/api/?name=PG&background=838BCC&color=FEFDF9';
+                  e.currentTarget.src = 'https://ui-avatars.com/api/?name=PG&background=413C8F&color=F5F0DC';
                 }}
               />
             </div>
@@ -83,23 +82,23 @@ export default function LoginPage() {
 
         {/* Headings */}
         <div className="mb-6 relative z-10">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] text-[#FEFDF9] text-[10px] font-black tracking-widest uppercase mb-2.5 shadow-sm">
-            {isLogin ? 'Sign In' : 'Sign Up'}
+          <span className="inline-block px-3 py-1 rounded-full bg-[#281E76]/75 border border-[#C3A9E0]/35 text-[#8ee3fc] text-[10px] font-black tracking-widest uppercase mb-2.5">
+            ✦ {isLogin ? 'Sign In' : 'Sign Up'}
           </span>
-          <h2 className="text-2xl font-black text-[#262A56] mb-2 leading-tight">
+          <h2 className="text-2xl font-black text-white mb-2 leading-tight">
             {isLogin ? 'Continue to ' : 'Create Account for '}
-            <span className="text-[#838BCC] italic">
+            <span className="bg-gradient-to-r from-[#F5F0DC] via-[#C3A9E0] to-[#4C9AB2] bg-clip-text text-transparent italic">
               Paing Gyi Game Shop
             </span>
           </h2>
-          <p className="text-[#565B89] text-xs font-semibold leading-relaxed">
+          <p className="text-[#C3A9E0]/80 text-xs leading-relaxed">
             Faster top ups, saved history, member discounts active immediately.
           </p>
         </div>
 
         {/* Error Message */}
         {errorMsg && (
-          <div className="mb-4 p-3.5 bg-rose-500/15 backdrop-blur-xl border border-rose-400/40 rounded-xl text-rose-700 text-xs text-center font-bold relative z-10">
+          <div className="mb-4 p-3.5 bg-rose-500/20 backdrop-blur-xl border border-rose-400/40 rounded-xl text-rose-200 text-xs text-center font-semibold relative z-10">
             {errorMsg}
           </div>
         )}
@@ -109,7 +108,7 @@ export default function LoginPage() {
           
           {!isLogin && (
             <div>
-              <label className="block text-[10px] font-black text-[#494E7A] uppercase tracking-wider mb-2">Full Name</label>
+              <label className="block text-[10px] font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Full Name</label>
               <input 
                 type="text" 
                 required={!isLogin}
@@ -122,7 +121,7 @@ export default function LoginPage() {
           )}
 
           <div>
-            <label className="block text-[10px] font-black text-[#494E7A] uppercase tracking-wider mb-2">Email Address</label>
+            <label className="block text-[10px] font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Email Address</label>
             <input 
               type="email" 
               required
@@ -134,7 +133,7 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-[10px] font-black text-[#494E7A] uppercase tracking-wider mb-2">Password</label>
+            <label className="block text-[10px] font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Password</label>
             <input 
               type="password" 
               required
@@ -148,7 +147,7 @@ export default function LoginPage() {
           <button 
             type="submit" 
             disabled={isLoading}
-            className="w-full bg-gradient-to-r from-[#838BCC] to-[#B8AEE3] hover:opacity-95 text-[#FEFDF9] font-black text-sm uppercase tracking-wider py-3.5 rounded-xl border border-[#FEFDF9]/75 shadow-[0_12px_28px_rgba(131,139,204,0.45),inset_0_1px_1px_rgba(254,253,249,0.75)] transition-all mt-4 disabled:opacity-50 active:scale-[0.99]"
+            className="w-full bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white font-black text-sm uppercase tracking-wider py-3.5 rounded-xl border border-[#C3A9E0]/55 shadow-[0_12px_30px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.5)] transition-all mt-4 disabled:opacity-50 active:scale-[0.99]"
           >
             {isLoading ? 'Processing...' : (isLogin ? 'Sign In' : 'Sign Up')}
           </button>
@@ -156,21 +155,21 @@ export default function LoginPage() {
 
         {/* Toggle & Terms */}
         <div className="mt-6 text-center relative z-10">
-          <p className="text-xs text-[#565B89] font-semibold mb-4">
+          <p className="text-xs text-[#C3A9E0]/80 mb-4">
             {isLogin ? "Don't have an account? " : "Already have an account? "}
             <button 
               type="button"
               onClick={() => { setIsLogin(!isLogin); setErrorMsg(''); }} 
-              className="text-[#838BCC] font-black hover:text-[#262A56] hover:underline transition-all"
+              className="text-[#8ee3fc] font-black hover:text-white hover:underline transition-all"
             >
               {isLogin ? 'Create one' : 'Sign in'}
             </button>
           </p>
           
-          <p className="text-[10px] text-[#565B89]/80 font-medium leading-relaxed max-w-[280px] mx-auto">
+          <p className="text-[10px] text-[#C3A9E0]/60 leading-relaxed max-w-[280px] mx-auto">
             By {isLogin ? 'signing in' : 'creating an account'}, you agree to our{' '}
-            <Link href="#" className="text-[#838BCC] font-bold hover:underline">Terms &amp; Conditions</Link> and{' '}
-            <Link href="#" className="text-[#838BCC] font-bold hover:underline">Privacy Policy</Link>.
+            <Link href="#" className="text-[#8ee3fc] hover:underline">Terms &amp; Conditions</Link> and{' '}
+            <Link href="#" className="text-[#8ee3fc] hover:underline">Privacy Policy</Link>.
           </p>
         </div>
 
