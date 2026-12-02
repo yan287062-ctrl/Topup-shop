@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 
-const BASE_URL = process.env.JCPLAY_BASE_URL || 'https://jcplays.com/smilecoin/api';
-const UID = process.env.JCPLAY_UID || '';
-const EMAIL = process.env.JCPLAY_EMAIL || '';
-const API_KEY = process.env.JCPLAY_API_KEY || '';
+const BASE_URL = (process.env.JCPLAY_BASE_URL || 'https://jcplays.com/smilecoin/api').trim().replace(/\/+$/, '');
+const UID = (process.env.JCPLAY_UID || '').trim();
+const EMAIL = (process.env.JCPLAY_EMAIL || '').trim();
+const API_KEY = (process.env.JCPLAY_API_KEY || '').trim();
 
 function md5(str: string): string {
   return crypto.createHash('md5').update(str).digest('hex');
