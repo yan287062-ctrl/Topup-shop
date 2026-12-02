@@ -57,7 +57,7 @@ export default function TopupPage() {
   };
 
   // ==========================================
-  // 🌟 Packages Data (FazerCards ID များနှင့်) 🌟
+  // 🌟 Packages Data (FazerCards & JCPlay ID များနှင့်) 🌟
   // ==========================================
   const mlbbGlobalPackages = [
     { id: 'mlbb_1', name: '55 Diamonds', price: 3461 }, { id: 'mlbb_2', name: '165 Diamonds', price: 10372 },
@@ -393,45 +393,10 @@ export default function TopupPage() {
       }
     };
 
-    // 🌟 Smile Coin အတွက် JCPlay Live Price ဆွဲယူခြင်း 🌟
+    // 🌟 Smile Coin အတွက် ပေါ်လိုက်ပျောက်လိုက် (flicker) မဖြစ်စေရန် ချက်ချင်း တည်ငြိမ်စွာ ပြသခြင်း 🌟
     if (id === 'smile-coin') {
-      const fetchLiveSmileCoins = async () => {
-        setIsLoadingPrices(true);
-        try {
-          const [priceRes, settingRes] = await Promise.all([
-            fetch('/api/jcplay/prices?product=smileonecode').then((r) => r.json()),
-            supabase.from('settings').select('*').limit(1),
-          ]);
-
-          const rateMmk = Number(settingRes.data?.[0]?.rate_mmk || 4500);
-          const profitPct = Number(settingRes.data?.[0]?.profit_percent || 3);
-
-          const rawList = priceRes?.listRes?.data?.product || [];
-          if (rawList.length > 0) {
-            const livePackages = rawList.map((item: any) => {
-              const costUsd = Number(item.price || 0);
-              const rawMmk = costUsd * rateMmk * (1 + profitPct / 100);
-              const sellMmk = Math.ceil(rawMmk / 100) * 100;
-              return {
-                id: String(item.id),
-                jcProductId: String(item.id),
-                name: `${item.spu} Smile Coin Code`,
-                bonus: 'Instant Auto Code',
-                price: sellMmk,
-              };
-            });
-            setDisplayPackages(livePackages);
-          } else {
-            setDisplayPackages(game.packages || []);
-          }
-        } catch {
-          setDisplayPackages(game.packages || []);
-        } finally {
-          setIsLoadingPrices(false);
-        }
-      };
-
-      fetchLiveSmileCoins();
+      setDisplayPackages(game.packages || []);
+      setIsLoadingPrices(false);
       fetchRealOrderCount();
       return;
     }
