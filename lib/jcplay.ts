@@ -1,13 +1,13 @@
 import crypto from "crypto";
-import { ProxyAgent } from "undici";
+import { ProxyAgent, fetch as undiciFetch } from "undici";
 
 const JC_BASE_URL = (
   process.env.JCPLAY_BASE_URL || "https://jcplays.com/smilecoin/api"
 ).replace(/\/+$/, "");
 
-const JC_UID = process.env.JCPLAY_UID || process.env.JC_UID || "";
-const JC_EMAIL = process.env.JCPLAY_EMAIL || process.env.JC_EMAIL || "";
-const JC_API_KEY = process.env.JCPLAY_API_KEY || process.env.JC_API_KEY || "";
+const JC_UID = (process.env.JCPLAY_UID || process.env.JC_UID || "").trim();
+const JC_EMAIL = (process.env.JCPLAY_EMAIL || process.env.JC_EMAIL || "").trim();
+const JC_API_KEY = (process.env.JCPLAY_API_KEY || process.env.JC_API_KEY || "").trim();
 const JC_PROXY_URL = (process.env.JCPLAY_PROXY_URL || "").trim();
 
 const proxyAgent = JC_PROXY_URL ? new ProxyAgent(JC_PROXY_URL) : undefined;
@@ -57,36 +57,39 @@ export async function jcPost<T = any>(
   const cleanEndpoint = endpoint.replace(/^\/+/, "");
   const url = `${JC_BASE_URL}/${cleanEndpoint}`;
 
-  const fetchOptions: RequestInit & { dispatcher?: ProxyAgent } = {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: formBody.toString(),
-    cache: "no-store",
-  };
-
-  if (proxyAgent) {
-    fetchOptions.dispatcher = proxyAgent;
-  }
-
-  const res = await fetch(url, fetchOptions);
-  const rawText = await res.text();
-
-  let data: any;
   try {
-    data = JSON.parse(rawText);
-  } catch {
-    data = { raw: rawText };
+    const res = await undiciFetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "Mozilla/5.0",
+      },
+      body: formBody.toString(),
+      dispatcher: proxyAgent,
+    });
+
+    const rawText = await res.text();
+
+    let data: any;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = { raw: rawText };
+    }
+
+    const retryAfter =
+      res.headers.get("retry-after") ||
+      (data && typeof data === "object" && data.retryAfterSec
+        ? String(data.retryAfterSec)
+        : null);
+
+    return { status: res.status, data, retryAfter };
+  } catch (err: any) {
+    const causeMsg = err?.cause?.message || err?.cause?.code || "";
+    throw new Error(
+      `JCPlay fetch error (${JC_PROXY_URL ? "with-proxy" : "no-proxy"}): ${err.message} ${causeMsg}`.trim()
+    );
   }
-
-  const retryAfter =
-    res.headers.get("retry-after") ||
-    (data && typeof data === "object" && data.retryAfterSec
-      ? String(data.retryAfterSec)
-      : null);
-
-  return { status: res.status, data, retryAfter };
 }
 
 export async function getJcBalance() {
@@ -120,6 +123,7 @@ export async function queryJcOrder(orderRequestId: string) {
     order_request_id: orderRequestId,
   });
 }
+
 export const getJcplayBalance = getJcBalance;
 export const getJcplayProducts = getJcProducts;
 export const getJcplayProductList = getJcProductList;
