@@ -120,3 +120,8 @@ export async function queryJcOrder(orderRequestId: string) {
     order_request_id: orderRequestId,
   });
 }
+export const getJcplayBalance = getJcBalance;
+export const getJcplayProducts = getJcProducts;
+export const getJcplayProductList = getJcProductList;
+export const createJcplayOrder = createJcOrder;
+export const queryJcplayOrder = queryJcOrder;
