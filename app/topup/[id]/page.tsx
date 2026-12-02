@@ -30,6 +30,10 @@ export default function TopupPage() {
   const [isLoadingPrices, setIsLoadingPrices] = useState(false);
   const [orderCount, setOrderCount] = useState(0);
 
+  // Smile Coin Auto-Code States
+  const [issuedCodes, setIssuedCodes] = useState<string[]>([]);
+  const [copiedCode, setCopiedCode] = useState(false);
+
   const [isCheckingId, setIsCheckingId] = useState(false);
   const [idCheckResult, setIdCheckResult] = useState<{ status: 'idle' | 'success' | 'error', name: string, region: string, flag: string }>({ status: 'idle', name: '', region: '', flag: '' });
 
@@ -297,10 +301,12 @@ export default function TopupPage() {
   ].map(pkg => ({ ...pkg, bonus: 'No bonus' }));
 
   const smileCoinPackages = [
-    { id: 'smile_1', name: 'Brl 300', price: 25800 },
-    { id: 'smile_2', name: 'Brl 1000', price: 83800 },
-    { id: 'smile_3', name: 'Brl 5000', price: 419000 }
-  ].map(pkg => ({ ...pkg, bonus: 'No bonus' }));
+    { id: '30', jcProductId: '30', name: 'R$ 30 Smile Coin Code', bonus: 'Instant Auto Code', price: 24400 },
+    { id: '100', jcProductId: '100', name: 'R$ 100 Smile Coin Code', bonus: 'Instant Auto Code', price: 81100 },
+    { id: '500', jcProductId: '500', name: 'R$ 500 Smile Coin Code', bonus: 'Instant Auto Code', price: 405400 },
+    { id: '1000', jcProductId: '1000', name: 'R$ 1000 Smile Coin Code', bonus: 'Instant Auto Code', price: 810800 },
+    { id: '5000', jcProductId: '5000', name: 'R$ 5000 Smile Coin Code', bonus: 'Instant Auto Code', price: 4050000 }
+  ];
 
   const aniimoPackages = [
     { id: 'an1', name: '60 Stars', price: 3900 },
@@ -363,7 +369,7 @@ export default function TopupPage() {
     'minecraft': { name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', packages: minecraftPackages, inputType: 'email', dbCat: 'minecraft_minecoins' },
 
     'telegram': { name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', packages: telegramPackages, inputType: 'username', dbCat: 'telegram' },
-    'smile-coin': { name: 'Smile coin', sub: 'Game Currency', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
+    'smile-coin': { name: 'Smile coin', sub: 'Instant Voucher Code', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
     'aniimo': { name: 'Aniimo', sub: 'Global', img: '/Aniimo.jpg', packages: aniimoPackages, inputType: 'pubg', dbCat: 'aniimo' },
     'spotify': { name: 'Spotify Premium', sub: 'Music Subscription', img: '/Spotify.jpg', packages: spotifyPackages, inputType: 'email', dbCat: 'spotify' },
     'jump-jump-vpn': { name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', packages: jumpJumpPackages, inputType: 'email', dbCat: 'jumpjump' },
@@ -375,6 +381,61 @@ export default function TopupPage() {
 
   useEffect(() => {
     if (!game) return;
+
+    const fetchRealOrderCount = async () => {
+      try {
+        const { count, error } = await supabase.from('orders').select('*', { count: 'exact', head: true }).eq('game_name', game.name);
+        if (!error && count !== null) {
+          setOrderCount(count);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    // 🌟 Smile Coin အတွက် JCPlay Live Price ဆွဲယူခြင်း 🌟
+    if (id === 'smile-coin') {
+      const fetchLiveSmileCoins = async () => {
+        setIsLoadingPrices(true);
+        try {
+          const [priceRes, settingRes] = await Promise.all([
+            fetch('/api/jcplay/prices?product=smileonecode').then((r) => r.json()),
+            supabase.from('settings').select('*').limit(1),
+          ]);
+
+          const rateMmk = Number(settingRes.data?.[0]?.rate_mmk || 4500);
+          const profitPct = Number(settingRes.data?.[0]?.profit_percent || 3);
+
+          const rawList = priceRes?.listRes?.data?.product || [];
+          if (rawList.length > 0) {
+            const livePackages = rawList.map((item: any) => {
+              const costUsd = Number(item.price || 0);
+              const rawMmk = costUsd * rateMmk * (1 + profitPct / 100);
+              const sellMmk = Math.ceil(rawMmk / 100) * 100;
+              return {
+                id: String(item.id),
+                jcProductId: String(item.id),
+                name: `${item.spu} Smile Coin Code`,
+                bonus: 'Instant Auto Code',
+                price: sellMmk,
+              };
+            });
+            setDisplayPackages(livePackages);
+          } else {
+            setDisplayPackages(game.packages || []);
+          }
+        } catch {
+          setDisplayPackages(game.packages || []);
+        } finally {
+          setIsLoadingPrices(false);
+        }
+      };
+
+      fetchLiveSmileCoins();
+      fetchRealOrderCount();
+      return;
+    }
+
     const fetchRealPrices = async () => {
       try {
         const { data, error } = await supabase.from('game_prices').select('*').eq('category', game.dbCat);
@@ -391,19 +452,9 @@ export default function TopupPage() {
       }
     };
 
-    const fetchRealOrderCount = async () => {
-      try {
-        const { count, error } = await supabase.from('orders').select('*', { count: 'exact', head: true }).eq('game_name', game.name);
-        if (!error && count !== null) {
-          setOrderCount(count);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
     fetchRealPrices();
     fetchRealOrderCount();
-  }, [game]);
+  }, [game, id]);
 
   useEffect(() => {
     if (game?.inputType !== 'mlbb') return;
@@ -444,9 +495,14 @@ export default function TopupPage() {
     { id: 'wallet', name: 'Wallet', img: '/wallet.png' }
   ];
 
+  // Smile Coin အတွက် Wallet သီးသန့် (Instant Auto Code ဖြစ်သောကြောင့်)
+  const availablePaymentMethods =
+    id === 'smile-coin'
+      ? paymentMethods.filter((pm) => pm.id === 'wallet')
+      : paymentMethods;
+
   // ==========================================
   // ✨ Celestial Dreams 3D Glassmorphism Tokens ✨
-  // Palette: #281E76 | #413C8F | #C3A9E0 | #4C9AB2
   // ==========================================
   const glassCard =
     'bg-[#413C8F]/40 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
@@ -477,6 +533,7 @@ export default function TopupPage() {
   // 🌟 Form Validation အပိုင်း 🌟
   const isFormValid = (() => {
     if (!selectedPkg || !paymentMethod) return false;
+    if (id === 'smile-coin') return true;
     if (game.inputType === 'mlbb') return userId && zoneId && idCheckResult.status === 'success';
     if (game.inputType === 'pubg') return userId;
     if (game.inputType === 'heartopia') return userId && serverField;
@@ -489,6 +546,7 @@ export default function TopupPage() {
   })();
 
   const getTargetAccountText = () => {
+    if (id === 'smile-coin') return userId || userEmail || 'Instant Code Delivery';
     if (!userId && !email) return 'Not filled';
     if (game.inputType === 'mlbb') return idCheckResult.name ? `${idCheckResult.name} (${userId} | ${zoneId})` : zoneId ? `${userId} (${zoneId})` : userId;
     if (game.inputType === 'heartopia') return `UID: ${userId} (${serverField})`;
@@ -507,6 +565,47 @@ export default function TopupPage() {
     setIsUploading(true);
 
     try {
+      // 🌟 Smile Coin ဖြစ်ပါက Auto-Buy API ဖြင့် Code တန်းထုတ်ပေးခြင်း 🌟
+      if (id === 'smile-coin') {
+        if (paymentMethod !== 'wallet') {
+          alert('Smile Coin Auto-Code ဝယ်ယူရန် Wallet ကို ရွေးချယ်ပေးပါ။');
+          setIsUploading(false);
+          return;
+        }
+        if (!userEmail) {
+          alert('Wallet ဖြင့်ဝယ်ရန် အကောင့်ဝင် (Login) ထားရန် လိုအပ်ပါသည်။');
+          setIsUploading(false);
+          return;
+        }
+
+        const autoRes = await fetch('/api/jcplay/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userEmail,
+            accountInfo: userId || userEmail,
+            product: 'smileonecode',
+            productid: selectedPkg.jcProductId || selectedPkg.id,
+            itemName: selectedPkg.name,
+            sellPriceMmk: selectedPkg.price,
+            qty: 1,
+          }),
+        });
+
+        const autoData = await autoRes.json();
+        if (!autoRes.ok || !autoData.ok) {
+          alert(autoData.error || 'Code ထုတ်ယူရာတွင် အမှားဖြစ်နေပါသည်');
+          setIsUploading(false);
+          return;
+        }
+
+        setIssuedCodes(autoData.codes || []);
+        setShowPaymentModal(false);
+        setOrderSuccess(true);
+        setIsUploading(false);
+        return;
+      }
+
       let publicUrl = null;
 
       const BOT_TOKEN = "8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0";
@@ -569,24 +668,6 @@ export default function TopupPage() {
         if (uploadError) throw uploadError;
         const { data } = supabase.storage.from('receipts').getPublicUrl(fileName);
         publicUrl = data.publicUrl;
-      }
-
-      let orderFields: any = {};
-
-      if (game.inputType === 'mlbb') {
-        orderFields = { "player_id": userId, "server_id": zoneId };
-      } else if (game.inputType === 'pubg' || game.inputType === 'eafc') {
-        orderFields = { "player_id": userId };
-      } else if (game.inputType === 'heartopia') {
-        orderFields = { "player_id": userId, "server": serverField };
-      } else if (game.inputType === 'capcut') {
-        orderFields = { "user_id": userId };
-      } else if (game.inputType === 'genshin_global') {
-        orderFields = { "player_id": userId, "server": serverField };
-      } else if (game.inputType === 'genshin_login') {
-        orderFields = { "email": email, "password": password, "genshin_uid": userId };
-      } else {
-        orderFields = { "account": userId };
       }
 
       const { data: insertData, error: insertError } = await supabase.from('orders').insert([{
@@ -899,15 +980,38 @@ export default function TopupPage() {
                     </div>
                   )}
 
-                  {/* 🌟 Gift Cards (Email/Username) Form 🌟 */}
+                  {/* 🌟 Gift Cards & Smile Coin Form 🌟 */}
                   {(game.inputType === 'username' || game.inputType === 'email') && (
                     <div>
                       <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">
-                        {['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) ? 'Email Address' : 'Account Info'} <span className="text-[#8ee3fc]">*</span>
+                        {id === 'smile-coin'
+                          ? 'Note / Smile Account (Optional)'
+                          : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
+                            ? 'Email Address'
+                            : 'Account Info'}{' '}
+                        {id !== 'smile-coin' && <span className="text-[#8ee3fc]">*</span>}
                       </label>
-                      <input type="text" placeholder={['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) ? "Enter your email to receive code" : "Enter username or email"} className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
-                      {['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) && (
-                        <p className="text-[#F5F0DC] text-[10px] italic mt-2">* Redeem Code (ကုဒ်) ကို ထည့်သွင်းထားသော Email သို့ ပို့ပေးပါမည်။</p>
+                      <input
+                        type="text"
+                        placeholder={
+                          id === 'smile-coin'
+                            ? 'ဝယ်ယူပြီးသည်နှင့် Voucher Code တန်းပေါ်လာပါမည် (Optional)'
+                            : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
+                              ? 'Enter your email to receive code'
+                              : 'Enter username or email'
+                        }
+                        className={glassInput}
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value)}
+                      />
+                      {id === 'smile-coin' ? (
+                        <p className="text-[#8ee3fc] text-[10px] italic mt-2">
+                          ⚡ Wallet ဖြင့် Confirm နှိပ်လိုက်သည်နှင့် Smile Coin Voucher Code ကို စက္ကန့်ပိုင်းအတွင်း အလိုအလျောက် ထုတ်ပေးပါမည်။
+                        </p>
+                      ) : (
+                        ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n)) && (
+                          <p className="text-[#F5F0DC] text-[10px] italic mt-2">* Redeem Code (ကုဒ်) ကို ထည့်သွင်းထားသော Email သို့ ပို့ပေးပါမည်။</p>
+                        )
                       )}
                     </div>
                   )}
@@ -940,12 +1044,14 @@ export default function TopupPage() {
                   <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">03</span>
                   <div className="mb-0.5 md:mb-1">
                     <h2 className="text-base md:text-lg font-black text-white">Choose Payment Method</h2>
-                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Various payment methods available</p>
+                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">
+                      {id === 'smile-coin' ? 'Instant Auto-Code delivery via Website Wallet' : 'Various payment methods available'}
+                    </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 md:gap-3">
-                  {paymentMethods.map((pm) => {
+                  {availablePaymentMethods.map((pm) => {
                     const isSelected = paymentMethod === pm.id;
                     return (
                       <button
@@ -1131,7 +1237,32 @@ export default function TopupPage() {
               <svg className="w-7 h-7 md:w-8 md:h-8 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
             </div>
             <h2 className="font-black text-lg md:text-xl mb-1.5 text-white relative z-10">Order Successful!</h2>
-            <p className="text-[#C3A9E0]/80 text-xs mb-6 relative z-10">Admin will process your order shortly.</p>
+
+            {issuedCodes.length > 0 ? (
+              <div className="my-4 bg-[#191252]/80 border border-[#4C9AB2]/50 rounded-2xl p-4 text-left relative z-10">
+                <p className="text-[#8ee3fc] text-[10px] font-black uppercase tracking-wider mb-2">
+                  🎟️ Your Smile Coin Voucher Code:
+                </p>
+                {issuedCodes.map((c, idx) => (
+                  <div key={idx} className="bg-[#281E76]/80 border border-[#C3A9E0]/35 rounded-xl px-3 py-2.5 font-mono text-xs md:text-sm font-black text-[#F5F0DC] break-all select-all mb-2">
+                    {c}
+                  </div>
+                ))}
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(issuedCodes.join('\n'));
+                    setCopiedCode(true);
+                    setTimeout(() => setCopiedCode(false), 2000);
+                  }}
+                  className="w-full mt-1 py-2 rounded-xl bg-emerald-500/30 border border-emerald-300/50 text-emerald-200 text-xs font-black"
+                >
+                  {copiedCode ? 'Copied Code ✓' : 'Copy Voucher Code'}
+                </button>
+              </div>
+            ) : (
+              <p className="text-[#C3A9E0]/80 text-xs mb-6 relative z-10">Admin will process your order shortly.</p>
+            )}
+
             <button 
               onClick={() => window.location.href = '/'} 
               className={`relative z-10 inline-block font-black py-3 px-8 rounded-2xl w-full transition-all text-xs md:text-sm ${primaryGlassBtn}`}
