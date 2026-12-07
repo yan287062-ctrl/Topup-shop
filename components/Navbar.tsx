@@ -70,6 +70,13 @@ export default function Navbar() {
     return 'PG';
   };
 
+  const scrollToGames = (e: React.MouseEvent) => {
+    if (pathname === '/') {
+      e.preventDefault();
+      document.getElementById('games')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const avatarUrl = !avatarError
     ? user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
     : '';
@@ -117,10 +124,9 @@ export default function Navbar() {
               Home
             </Link>
             <Link 
-              href="/all-games" 
-              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 ${
-                pathname === '/all-games' ? activeNavPill : inactiveNavPill
-              }`}
+              href="/#games" 
+              onClick={scrollToGames}
+              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 ${inactiveNavPill}`}
             >
               All Games
             </Link>
@@ -193,10 +199,9 @@ export default function Navbar() {
             Home
           </Link>
           <Link
-            href="/all-games"
-            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap backdrop-blur-xl transition-all ${
-              pathname === '/all-games' ? activeNavPill : 'bg-[#413C8F]/50 text-[#C3A9E0] border border-[#C3A9E0]/25'
-            }`}
+            href="/#games"
+            onClick={scrollToGames}
+            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap backdrop-blur-xl transition-all bg-[#413C8F]/50 text-[#C3A9E0] border border-[#C3A9E0]/25"
           >
             All Games
           </Link>
@@ -211,32 +216,10 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Home Banner & Live Announcement Bar */}
+      {/* Live Announcement Bar (Empty Placeholder Banner Removed) */}
       {pathname === '/' && (
-        <div className="mx-auto w-[95%] max-w-5xl z-40 mb-4 mt-2 relative">
-          <div className="w-full mb-6 md:mb-8 rounded-3xl overflow-hidden shadow-[0_22px_50px_rgba(14,10,48,0.75),inset_0_1px_2px_rgba(195,169,224,0.45)] border border-[#C3A9E0]/35 relative group bg-[#413C8F]/35 backdrop-blur-xl">
-             <img 
-               src="https://via.placeholder.com/1200x400/281E76/F5F0DC?text=PAING+GYI+SHOP+•+CELESTIAL+AUTO+TOPUP" 
-               alt="Main Banner" 
-               className="w-full h-[150px] sm:h-[200px] md:h-[320px] object-cover transition-transform duration-700 group-hover:scale-105 opacity-95"
-             />
-             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191252]/65 via-transparent to-[#C3A9E0]/10" />
-
-             <button className="absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-[#281E76]/65 backdrop-blur-xl border border-[#C3A9E0]/40 rounded-full flex items-center justify-center text-[#F5F0DC] hover:bg-[#413C8F] shadow-md transition hidden md:flex font-bold">
-               ❮
-             </button>
-             <button className="absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-[#281E76]/65 backdrop-blur-xl border border-[#C3A9E0]/40 rounded-full flex items-center justify-center text-[#F5F0DC] hover:bg-[#413C8F] shadow-md transition hidden md:flex font-bold">
-               ❯
-             </button>
-             
-             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-[#191252]/55 backdrop-blur-md px-3 py-1.5 rounded-full border border-[#C3A9E0]/25">
-                <div className="w-2 h-2 rounded-full bg-[#4C9AB2] shadow-[0_0_8px_#4C9AB2]"></div>
-                <div className="w-2 h-2 rounded-full bg-[#C3A9E0]/40"></div>
-                <div className="w-2 h-2 rounded-full bg-[#C3A9E0]/40"></div>
-             </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center mb-4">
+        <div className="mx-auto w-[95%] max-w-4xl z-40 mb-4 mt-2 relative">
+          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center">
             <div className="flex items-center gap-2.5 bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
               <div className="w-2.5 h-2.5 bg-[#4C9AB2] rounded-full animate-pulse shadow-[0_0_10px_#4C9AB2]"></div>
               <span className="text-[#F5F0DC] text-xs font-extrabold tracking-wide">Admin online</span>
