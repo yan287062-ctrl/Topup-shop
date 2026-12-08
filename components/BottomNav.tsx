@@ -50,8 +50,8 @@ function NavCustomImg({
       alt={alt}
       decoding="async"
       onError={tryNextExt}
-      className={`${sizeClass} object-contain select-none pointer-events-none transition-transform duration-200 ${
-        active ? 'scale-110' : 'scale-100 opacity-90'
+      className={`${sizeClass} object-contain select-none pointer-events-none mix-blend-lighten contrast-[1.08] transition-transform duration-200 ${
+        active ? 'scale-110' : 'scale-100'
       }`}
     />
   );
@@ -80,35 +80,35 @@ export default function BottomNav() {
       label: 'Home',
       href: '/',
       renderIcon: (active: boolean) => (
-        <NavCustomImg baseName="nav-home" alt="Home" active={active} sizeClass="w-[24px] h-[24px]" />
+        <NavCustomImg baseName="nav-home" alt="Home" active={active} sizeClass="w-[25px] h-[25px]" />
       ),
     },
     {
       label: 'History',
       href: '/history',
       renderIcon: (active: boolean) => (
-        <NavCustomImg baseName="nav-history" alt="History" active={active} sizeClass="w-[24px] h-[24px]" />
+        <NavCustomImg baseName="nav-history" alt="History" active={active} sizeClass="w-[25px] h-[25px]" />
       ),
     },
     {
       label: 'Wallet',
       href: '/wallet',
       renderIcon: (active: boolean) => (
-        <NavCustomImg baseName="nav-wallet" alt="Wallet" active={active} sizeClass="w-[27px] h-[27px]" />
+        <NavCustomImg baseName="nav-wallet" alt="Wallet" active={active} sizeClass="w-[28px] h-[28px]" />
       ),
     },
     {
       label: 'Inbox',
       href: '/inbox',
       renderIcon: (active: boolean) => (
-        <NavCustomImg baseName="nav-inbox" alt="Inbox" active={active} sizeClass="w-[25px] h-[25px]" />
+        <NavCustomImg baseName="nav-inbox" alt="Inbox" active={active} sizeClass="w-[26px] h-[26px]" />
       ),
     },
     {
       label: 'Account',
       href: '/account',
       renderIcon: (active: boolean) => (
-        <NavCustomImg baseName="nav-account" alt="Account" active={active} sizeClass="w-[27px] h-[27px]" />
+        <NavCustomImg baseName="nav-account" alt="Account" active={active} sizeClass="w-[28px] h-[28px]" />
       ),
     },
   ];
@@ -120,7 +120,7 @@ export default function BottomNav() {
     >
       <nav
         aria-label="Bottom Navigation"
-        className="relative h-[74px] rounded-full bg-[#211A48]/95 border border-[#C3A9E0]/30 shadow-[0_12px_28px_rgba(8,5,30,0.75),inset_0_1px_1px_rgba(255,255,255,0.22)] px-1.5 transform-gpu"
+        className="isolate relative h-[74px] rounded-full bg-[#211A48]/95 border border-[#C3A9E0]/30 shadow-[0_12px_28px_rgba(8,5,30,0.75),inset_0_1px_1px_rgba(255,255,255,0.22)] px-1.5 transform-gpu"
       >
         <div className="relative grid grid-cols-5 h-full w-full items-center">
           {/* Sliding Circular Glass Orb */}
@@ -138,9 +138,9 @@ export default function BottomNav() {
                 key={item.label}
                 href={item.href}
                 onClick={() => setActiveIndex(idx)}
-                className="relative z-10 flex flex-col items-center justify-center gap-1 h-full select-none active:scale-95 transition-transform duration-150"
+                className="relative flex flex-col items-center justify-center gap-1 h-full select-none"
               >
-                <div className="h-[27px] flex items-center justify-center">
+                <div className="h-[28px] flex items-center justify-center">
                   {item.renderIcon(isActive)}
                 </div>
                 <span
