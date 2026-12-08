@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Navbar from '../components/Navbar';
 import CelestialBackground from '../components/CelestialBackground';
 import Link from 'next/link';
@@ -115,6 +115,8 @@ function formatSlugTitle(slug: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
+const PAGE_BATCH = 24;
+
 export default function Home() {
   const totalUsers = '500+';
   const successOrders = '1,200+';
@@ -123,15 +125,21 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState<'All' | 'Favorit' | 'Topup Games' | 'Gift Card & Voucher' | 'VPN'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [games, setGames] = useState<GameCardItem[]>(BASE_GAMES);
+  const [visibleLimit, setVisibleLimit] = useState<number>(PAGE_BATCH);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(['mobile-legends', 'pubg-uc', 'magic-chess', 'smile-coin']);
 
-  // Load saved favorites from localStorage
+  // Load saved favorites & cached catalog instantly
   useEffect(() => {
     try {
       const saved = localStorage.getItem('painggyi_favorites');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) setFavoriteIds(parsed);
+      }
+      const cachedCatalog = sessionStorage.getItem('painggyi_catalog_v1');
+      if (cachedCatalog) {
+        const parsedCat = JSON.parse(cachedCatalog);
+        if (Array.isArray(parsedCat) && parsedCat.length > 0) setGames(parsedCat);
       }
     } catch {}
   }, []);
@@ -171,7 +179,6 @@ export default function Home() {
           uniqueCats.add(cat);
         });
 
-        // Update existing base games' category if admin reassigned their group
         const updatedBase = BASE_GAMES.map((g) => {
           if (g.dbCat && groupMap[g.dbCat]) {
             return { ...g, category: mapGroupToCategory(g.dbCat, groupMap[g.dbCat]) };
@@ -179,7 +186,6 @@ export default function Home() {
           return g;
         });
 
-        // Append all newly imported FazerCards categories
         const extraGames: GameCardItem[] = [];
         uniqueCats.forEach((cat) => {
           if (COVERED_DB_CATS.has(cat.toLowerCase())) return;
@@ -193,7 +199,11 @@ export default function Home() {
           });
         });
 
-        setGames([...updatedBase, ...extraGames]);
+        const fullList = [...updatedBase, ...extraGames];
+        setGames(fullList);
+        try {
+          sessionStorage.setItem('painggyi_catalog_v1', JSON.stringify(fullList));
+        } catch {}
       } catch (err) {
         console.error('Catalog fetch error:', err);
       }
@@ -202,41 +212,47 @@ export default function Home() {
     fetchAllCatalog();
   }, []);
 
-  const filteredGames = games.filter((game) => {
-    const matchesCat =
-      activeCategory === 'All'
-        ? true
-        : activeCategory === 'Favorit'
-        ? favoriteIds.includes(game.id)
-        : game.category === activeCategory;
+  const filteredGames = useMemo(() => {
+    return games.filter((game) => {
+      const matchesCat =
+        activeCategory === 'All'
+          ? true
+          : activeCategory === 'Favorit'
+          ? favoriteIds.includes(game.id)
+          : game.category === activeCategory;
 
-    if (!matchesCat) return false;
+      if (!matchesCat) return false;
 
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      game.name.toLowerCase().includes(q) ||
-      game.sub.toLowerCase().includes(q) ||
-      (game.dbCat || '').toLowerCase().includes(q)
-    );
-  });
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        game.name.toLowerCase().includes(q) ||
+        game.sub.toLowerCase().includes(q) ||
+        (game.dbCat || '').toLowerCase().includes(q)
+      );
+    });
+  }, [games, activeCategory, favoriteIds, searchQuery]);
 
-  // ✨ Celestial Dreams 3D Glassmorphism Tokens ✨
+  const displayedGames = useMemo(() => {
+    if (searchQuery.trim() || activeCategory === 'Favorit') return filteredGames;
+    return filteredGames.slice(0, visibleLimit);
+  }, [filteredGames, visibleLimit, searchQuery, activeCategory]);
+
+  // ⚡ Lightweight GPU-Accelerated Glass Surfaces (Zero Scroll Stutter on Mobile) ⚡
   const glassCard =
-    'bg-[#413C8F]/40 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
+    'bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
   const glassSubCard =
-    'bg-[#281E76]/50 backdrop-blur-xl border border-[#C3A9E0]/25 rounded-2xl shadow-[0_12px_28px_rgba(14,10,48,0.45),inset_0_1px_1px_rgba(195,169,224,0.25)]';
+    'bg-[#241C61]/85 border border-[#C3A9E0]/25 rounded-2xl shadow-[0_8px_20px_rgba(14,10,48,0.35)] transform-gpu';
   const glassIridescentCard =
-    'bg-gradient-to-br from-[#C3A9E0]/30 via-[#413C8F]/50 to-[#4C9AB2]/35 backdrop-blur-2xl border border-[#C3A9E0]/45 rounded-3xl shadow-[0_22px_50px_rgba(40,30,118,0.55),inset_0_1px_2px_rgba(255,255,255,0.45)]';
+    'bg-gradient-to-br from-[#4D3B94]/90 via-[#352C7A]/90 to-[#2C5B7C]/90 border border-[#C3A9E0]/45 rounded-3xl shadow-[0_14px_32px_rgba(24,18,82,0.5)] transform-gpu';
   const activeTabBtn =
-    'bg-gradient-to-r from-[#4C9AB2]/80 via-[#413C8F]/85 to-[#C3A9E0]/70 text-white border border-[#C3A9E0]/60 shadow-[0_8px_20px_rgba(76,154,178,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]';
+    'bg-gradient-to-r from-[#4C9AB2]/85 via-[#413C8F]/90 to-[#C3A9E0]/75 text-white border border-[#C3A9E0]/60';
   const inactiveTabBtn =
     'text-[#C3A9E0]/80 hover:text-white hover:bg-[#C3A9E0]/15 border border-transparent';
 
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
       
-      {/* 🌟 Animated Shooting Stars, Twinkling Sky & Crescent Moon 🌟 */}
       <CelestialBackground />
 
       <div className="relative z-10">
@@ -246,8 +262,8 @@ export default function Home() {
         <div className="max-w-4xl mx-auto px-4 mb-5 mt-2">
           <div className={`flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide p-2.5 rounded-2xl ${glassCard}`}>
              <button 
-               onClick={() => setActiveCategory('All')}
-               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 ${
+               onClick={() => { setActiveCategory('All'); setVisibleLimit(PAGE_BATCH); }}
+               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
                  activeCategory === 'All' ? activeTabBtn : inactiveTabBtn
                }`}
              >
@@ -256,7 +272,7 @@ export default function Home() {
 
              <button 
                onClick={() => setActiveCategory('Favorit')}
-               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 ${
+               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
                  activeCategory === 'Favorit' ? activeTabBtn : inactiveTabBtn
                }`}
              >
@@ -264,8 +280,8 @@ export default function Home() {
              </button>
              
              <button 
-               onClick={() => setActiveCategory('Topup Games')}
-               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 ${
+               onClick={() => { setActiveCategory('Topup Games'); setVisibleLimit(PAGE_BATCH); }}
+               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
                  activeCategory === 'Topup Games' ? activeTabBtn : inactiveTabBtn
                }`}
              >
@@ -273,8 +289,8 @@ export default function Home() {
              </button>
              
              <button 
-               onClick={() => setActiveCategory('Gift Card & Voucher')}
-               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 ${
+               onClick={() => { setActiveCategory('Gift Card & Voucher'); setVisibleLimit(PAGE_BATCH); }}
+               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
                  activeCategory === 'Gift Card & Voucher' ? activeTabBtn : inactiveTabBtn
                }`}
              >
@@ -282,8 +298,8 @@ export default function Home() {
              </button>
              
              <button 
-               onClick={() => setActiveCategory('VPN')}
-               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 ${
+               onClick={() => { setActiveCategory('VPN'); setVisibleLimit(PAGE_BATCH); }}
+               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
                  activeCategory === 'VPN' ? activeTabBtn : inactiveTabBtn
                }`}
              >
@@ -293,8 +309,8 @@ export default function Home() {
         </div>
 
         <div id="games" className="max-w-4xl mx-auto px-4 mb-4 scroll-mt-24 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-[#413C8F]/50 backdrop-blur-xl border border-[#C3A9E0]/30 shadow-[inset_0_1px_1px_rgba(195,169,224,0.35)] self-start">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#4C9AB2] shadow-[0_0_10px_#4C9AB2]"></span>
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-[#2C246E]/85 border border-[#C3A9E0]/30 self-start">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4C9AB2]"></span>
             <h2 className="text-[#F5F0DC] text-xs sm:text-sm font-black tracking-wide uppercase">
               {activeCategory === 'Favorit'
                 ? '⭐ နှစ်သက်ရာ ဂိမ်းများ (Favorites)'
@@ -309,12 +325,12 @@ export default function Home() {
             placeholder="🔍 Search game or service..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-[#191252]/65 border border-[#C3A9E0]/30 rounded-2xl px-4 py-2 text-xs text-white placeholder-[#C3A9E0]/55 focus:outline-none focus:border-[#4C9AB2] w-full sm:w-64"
+            className="bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-2xl px-4 py-2 text-xs text-white placeholder-[#C3A9E0]/55 focus:outline-none focus:border-[#4C9AB2] w-full sm:w-64"
           />
         </div>
 
-        {/* ==================== Games List (Celestial 3D Glass Cards) ==================== */}
-        {filteredGames.length === 0 ? (
+        {/* ==================== Games List (60fps GPU Cards) ==================== */}
+        {displayedGames.length === 0 ? (
           <div className="max-w-4xl mx-auto px-4">
             <div className={`p-10 text-center ${glassSubCard}`}>
               <p className="text-sm font-bold text-[#F5F0DC] mb-2">
@@ -331,71 +347,86 @@ export default function Home() {
             </div>
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-            {filteredGames.map((game) => {
-              const isFav = favoriteIds.includes(game.id);
-              return (
-                <Link
-                  key={game.id}
-                  href={`/topup/${game.id}`}
-                  className={`overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C3A9E0]/60 hover:bg-[#413C8F]/60 hover:shadow-[0_24px_50px_rgba(76,154,178,0.35),inset_0_1px_1px_rgba(255,255,255,0.45)] flex flex-col group relative ${glassCard}`}
-                >
-                  {/* ★ Favorite Star Toggle Button */}
-                  <button
-                    type="button"
-                    onClick={(e) => toggleFavorite(e, game.id)}
-                    title={isFav ? 'Remove from Favorit' : 'Add to Favorit'}
-                    className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center text-sm transition-all ${
-                      isFav
-                        ? 'bg-amber-400/25 border-amber-300/70 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
-                        : 'bg-[#191252]/65 border-[#C3A9E0]/30 text-[#C3A9E0]/70 hover:text-amber-200 hover:border-amber-300/50'
-                    }`}
+          <>
+            <div className="max-w-4xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+              {displayedGames.map((game) => {
+                const isFav = favoriteIds.includes(game.id);
+                return (
+                  <Link
+                    key={game.id}
+                    href={`/topup/${game.id}`}
+                    className={`overflow-hidden transition-transform duration-150 hover:-translate-y-1 hover:border-[#C3A9E0]/60 flex flex-col group relative ${glassCard}`}
                   >
-                    {isFav ? '★' : '☆'}
-                  </button>
+                    {/* ★ Favorite Star Toggle Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, game.id)}
+                      title={isFav ? 'Remove from Favorit' : 'Add to Favorit'}
+                      className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-colors duration-150 ${
+                        isFav
+                          ? 'bg-[#3B307A]/95 border-amber-300/80 text-amber-300'
+                          : 'bg-[#191252]/80 border-[#C3A9E0]/30 text-[#C3A9E0]/75 hover:text-amber-200'
+                      }`}
+                    >
+                      {isFav ? '★' : '☆'}
+                    </button>
 
-                  <div className="w-full h-32 sm:h-36 md:h-44 relative bg-[#191252]/55 overflow-hidden flex items-center justify-center">
-                    <img 
-                      src={game.img} 
-                      alt={game.name} 
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        const step = target.dataset.fallbackStep || '0';
-                        if (step === '0' && game.dbCat && !target.src.endsWith(`/${game.dbCat}.jpg`)) {
-                          target.dataset.fallbackStep = '1';
-                          target.src = `/${game.dbCat}.jpg`;
-                        } else if (step !== '2' && !target.src.endsWith('/painggyi-logo-clear.png')) {
-                          target.dataset.fallbackStep = '2';
-                          target.src = '/painggyi-logo-clear.png';
-                          target.className = 'w-16 h-16 object-contain opacity-75';
-                        }
-                      }}
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191252]/80 via-transparent to-[#C3A9E0]/10" />
-                  </div>
-                  
-                  <div className="p-3 sm:p-4 flex flex-col justify-between flex-1">
-                    <div>
-                      <h3 className="text-white font-bold text-xs sm:text-sm truncate group-hover:text-[#F5F0DC] transition-colors">
-                        {game.name}
-                      </h3>
-                      <p className="text-[#C3A9E0]/75 font-medium text-[9px] sm:text-[10px] truncate mt-0.5">{game.sub}</p>
+                    <div className="w-full h-32 sm:h-36 md:h-44 relative bg-[#191252]/75 overflow-hidden flex items-center justify-center">
+                      <img 
+                        src={game.img} 
+                        alt={game.name} 
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          const step = target.dataset.fallbackStep || '0';
+                          if (step === '0' && game.dbCat && !target.src.endsWith(`/${game.dbCat}.jpg`)) {
+                            target.dataset.fallbackStep = '1';
+                            target.src = `/${game.dbCat}.jpg`;
+                          } else if (step !== '2' && !target.src.endsWith('/painggyi-logo-clear.png')) {
+                            target.dataset.fallbackStep = '2';
+                            target.src = '/painggyi-logo-clear.png';
+                            target.className = 'w-16 h-16 object-contain opacity-75';
+                          }
+                        }}
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191252]/75 via-transparent to-transparent" />
                     </div>
                     
-                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#C3A9E0]/20">
-                       <span className="text-[#C3A9E0]/80 text-[9px] sm:text-[10px] font-semibold group-hover:text-[#8ee3fc] transition-colors">
-                         View details
-                       </span>
-                       <div className="w-6 h-6 rounded-full bg-[#281E76]/75 border border-[#C3A9E0]/35 flex items-center justify-center text-[#C3A9E0] group-hover:bg-gradient-to-r group-hover:from-[#4C9AB2] group-hover:to-[#C3A9E0] group-hover:text-[#191252] transition-all">
-                         <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7"></path></svg>
-                       </div>
+                    <div className="p-3 sm:p-4 flex flex-col justify-between flex-1">
+                      <div>
+                        <h3 className="text-white font-bold text-xs sm:text-sm truncate group-hover:text-[#F5F0DC]">
+                          {game.name}
+                        </h3>
+                        <p className="text-[#C3A9E0]/75 font-medium text-[9px] sm:text-[10px] truncate mt-0.5">{game.sub}</p>
+                      </div>
+                      
+                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#C3A9E0]/20">
+                         <span className="text-[#C3A9E0]/80 text-[9px] sm:text-[10px] font-semibold group-hover:text-[#8ee3fc]">
+                           View details
+                         </span>
+                         <div className="w-6 h-6 rounded-full bg-[#281E76] border border-[#C3A9E0]/35 flex items-center justify-center text-[#C3A9E0] group-hover:bg-gradient-to-r group-hover:from-[#4C9AB2] group-hover:to-[#C3A9E0] group-hover:text-[#191252]">
+                           <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7"></path></svg>
+                         </div>
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {displayedGames.length < filteredGames.length && (
+              <div className="max-w-4xl mx-auto px-4 mt-6 text-center">
+                <button
+                  onClick={() => setVisibleLimit((prev) => prev + PAGE_BATCH)}
+                  className="px-7 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-[#2C246E]/90 hover:bg-[#413C8F] text-[#F5F0DC] border border-[#C3A9E0]/45 transition-colors duration-150"
+                >
+                  Load More ({filteredGames.length - displayedGames.length} more) ↓
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* ==================== 1. How it Works ==================== */}
@@ -411,19 +442,19 @@ export default function Home() {
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className={`p-8 relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C3A9E0]/55 ${glassIridescentCard}`}>
+            <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassIridescentCard}`}>
                <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">01</div>
                <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Select Your Game</h3>
                <p className="text-white/80 text-xs relative z-10 leading-relaxed">Choose Mobile Legends, PUBG, or any other supported game. Select the diamond package you need.</p>
             </div>
             
-            <div className={`p-8 relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C3A9E0]/45 ${glassCard}`}>
+            <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassCard}`}>
                <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">02</div>
                <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Enter Game ID</h3>
                <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">Carefully input your User ID &amp; Zone ID. Our system will automatically verify your account before processing.</p>
             </div>
 
-            <div className={`p-8 relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C3A9E0]/45 ${glassCard}`}>
+            <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassCard}`}>
                <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">03</div>
                <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Auto Processing</h3>
                <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">Once you confirm the payment from your wallet, our bot completes the order in less than 5 seconds.</p>
@@ -444,7 +475,7 @@ export default function Home() {
               We provide a secure, fast, and automated gaming top-up experience. Thousands of gamers trust Paing Gyi Shop for their daily needs.
             </p>
             <Link href="#games">
-              <button className="mt-6 bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white text-sm font-black py-3.5 px-8 rounded-full border border-[#C3A9E0]/55 shadow-[0_12px_30px_rgba(76,154,178,0.45),inset_0_1px_1px_rgba(255,255,255,0.5)] transition-all hover:-translate-y-1 uppercase tracking-wider">
+              <button className="mt-6 bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white text-sm font-black py-3.5 px-8 rounded-full border border-[#C3A9E0]/55 transition-transform duration-150 hover:-translate-y-0.5 uppercase tracking-wider">
                 Top up now
               </button>
             </Link>
@@ -479,30 +510,30 @@ export default function Home() {
             </span>
           </h2>
           <div className="space-y-4">
-             <details className={`group overflow-hidden cursor-pointer transition-all hover:border-[#C3A9E0]/45 ${glassSubCard}`}>
+             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
                 <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                    ငွေမဖြည့်ဘဲ တိုက်ရိုက်ဝယ်လို့ရနိုင်လား?
-                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-300">+</span>
+                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
                 </summary>
                 <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                    ရပါတယ်။ KPay, Wave Money တို့ဖြင့် ငွေလွှဲပြေစာ (Screenshot) တင်ပြီး တိုက်ရိုက် ဝယ်ယူနိုင်ပါတယ်။ အက်မင်မှ စစ်ဆေးပြီး မိနစ်ပိုင်းအတွင်း စိန်ရောက်ရှိပါမည်။
                 </div>
              </details>
              
-             <details className={`group overflow-hidden cursor-pointer transition-all hover:border-[#C3A9E0]/45 ${glassSubCard}`}>
+             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
                 <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                    Wallet ငွေဖြည့်ချင်ရင် ဘယ်အချိန်ကနေ ဘယ်အချိန်အတွင်း ဖြည့်လို့ရလဲ
-                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-300">+</span>
+                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
                 </summary>
                 <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                    Website မှတဆင့် 24 နာရီ အချိန်မရွေး ငွေဖြည့်သွင်းနိုင်ပါတယ်။ Wallet ထဲတွင် ငွေရှိပါက Auto Bot မှ စိန်ကို ချက်ချင်း (Auto) လွှဲပေးသွားမည် ဖြစ်ပါသည်။
                 </div>
              </details>
 
-             <details className={`group overflow-hidden cursor-pointer transition-all hover:border-[#C3A9E0]/45 ${glassSubCard}`}>
+             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
                 <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                    Owner ကိုဘယ်လိုဆက်သွယ်ရမလဲ
-                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-300">+</span>
+                   <span className="text-[#4C9AB2] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
                 </summary>
                 <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                    အခက်အခဲ တစ်စုံတစ်ရာ ရှိပါက Telegram Bot သို့မဟုတ် Page Messenger မှတဆင့် အချိန်မရွေး ဆက်သွယ် မေးမြန်းနိုင်ပါသည်။
@@ -529,27 +560,27 @@ export default function Home() {
             <div>
                <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Navigation</h4>
                <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
-                 <li><Link href="/" className="hover:text-[#8ee3fc] transition">Home</Link></li>
-                 <li><Link href="/account" className="hover:text-[#8ee3fc] transition">My Account</Link></li>
-                 <li><Link href="/history" className="hover:text-[#8ee3fc] transition">Track Order</Link></li>
+                 <li><Link href="/" className="hover:text-[#8ee3fc]">Home</Link></li>
+                 <li><Link href="/account" className="hover:text-[#8ee3fc]">My Account</Link></li>
+                 <li><Link href="/history" className="hover:text-[#8ee3fc]">Track Order</Link></li>
                </ul>
             </div>
             
             <div>
                <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Help</h4>
                <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
-                 <li><Link href="#" className="hover:text-[#8ee3fc] transition">Telegram Support</Link></li>
-                 <li><Link href="#" className="hover:text-[#8ee3fc] transition">Facebook Page</Link></li>
-                 <li><Link href="#" className="hover:text-[#8ee3fc] transition">Terms &amp; Conditions</Link></li>
+                 <li><Link href="#" className="hover:text-[#8ee3fc]">Telegram Support</Link></li>
+                 <li><Link href="#" className="hover:text-[#8ee3fc]">Facebook Page</Link></li>
+                 <li><Link href="#" className="hover:text-[#8ee3fc]">Terms &amp; Conditions</Link></li>
                </ul>
             </div>
             
             <div>
                <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Payment Methods</h4>
                <div className="flex flex-wrap gap-2">
-                  <span className="bg-[#281E76]/75 border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">KBZ Pay</span>
-                  <span className="bg-[#281E76]/75 border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Wave Pay</span>
-                  <span className="bg-[#281E76]/75 border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Website Wallet</span>
+                  <span className="bg-[#281E76] border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">KBZ Pay</span>
+                  <span className="bg-[#281E76] border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Wave Pay</span>
+                  <span className="bg-[#281E76] border border-[#C3A9E0]/35 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Website Wallet</span>
                </div>
                <p className="text-[#C3A9E0]/70 font-semibold text-[10px] mt-4 flex items-center gap-1.5">
                  <svg className="w-3.5 h-3.5 text-[#4C9AB2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>

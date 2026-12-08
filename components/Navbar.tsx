@@ -82,22 +82,35 @@ export default function Navbar() {
     : '';
 
   const glassNavCapsule =
-    'bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/35 shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.45)]';
+    'bg-[#2C246E]/90 backdrop-blur-md border border-[#C3A9E0]/35 shadow-[0_10px_28px_rgba(14,10,48,0.55)] transform-gpu';
   const activeNavPill =
-    'bg-gradient-to-r from-[#4C9AB2]/75 via-[#413C8F]/80 to-[#C3A9E0]/65 text-white border border-[#C3A9E0]/55 shadow-[0_8px_20px_rgba(76,154,178,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]';
+    'bg-gradient-to-r from-[#4C9AB2]/80 via-[#413C8F]/85 to-[#C3A9E0]/70 text-white border border-[#C3A9E0]/55';
   const inactiveNavPill =
     'text-[#C3A9E0]/80 hover:text-white hover:bg-[#C3A9E0]/15 border border-transparent';
 
   return (
     <>
-      <nav className="sticky top-4 mx-auto w-[95%] max-w-6xl z-50 mb-6">
-        <div className={`relative rounded-full px-3 py-2 md:px-6 md:py-3 flex items-center justify-between overflow-hidden ${glassNavCapsule}`}>
-          <div className="pointer-events-none absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#C3A9E0]/25 blur-2xl"></div>
-          <div className="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-[#4C9AB2]/25 blur-2xl"></div>
+      <style>{`
+        @keyframes pgSmoothTicker {
+          0% { transform: translate3d(0%, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .pg-ticker-track {
+          display: flex;
+          width: max-content;
+          animation: pgSmoothTicker 24s linear infinite;
+          will-change: transform;
+        }
+        .pg-ticker-track:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
 
+      <nav className="sticky top-4 mx-auto w-[95%] max-w-6xl z-50 mb-5">
+        <div className={`relative rounded-full px-3 py-2 md:px-6 md:py-3 flex items-center justify-between overflow-hidden ${glassNavCapsule}`}>
           {/* Left Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 relative z-10 group">
-             <div className="w-9 h-9 md:w-11 md:h-11 relative rounded-full overflow-hidden border-2 border-[#C3A9E0]/55 bg-[#281E76]/80 shadow-[0_6px_18px_rgba(14,10,48,0.5)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+             <div className="w-9 h-9 md:w-11 md:h-11 relative rounded-full overflow-hidden border-2 border-[#C3A9E0]/55 bg-[#281E76] flex items-center justify-center flex-shrink-0 transition-transform duration-150 group-hover:scale-105">
                 <img 
                   src="/painggyi-logo-clear.png" 
                   alt="PG"
@@ -114,10 +127,10 @@ export default function Navbar() {
           </Link>
 
           {/* Center Desktop Navigation Pills */}
-          <div className="hidden md:flex items-center bg-[#191252]/55 backdrop-blur-xl rounded-full p-1 border border-[#C3A9E0]/25 gap-1 relative z-10">
+          <div className="hidden md:flex items-center bg-[#191252]/75 rounded-full p-1 border border-[#C3A9E0]/25 gap-1 relative z-10">
             <Link 
               href="/" 
-              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 ${
+              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 ${
                 pathname === '/' ? activeNavPill : inactiveNavPill
               }`}
             >
@@ -126,13 +139,13 @@ export default function Navbar() {
             <Link 
               href="/#games" 
               onClick={scrollToGames}
-              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 ${inactiveNavPill}`}
+              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 ${inactiveNavPill}`}
             >
               All Games
             </Link>
             <Link 
               href="/check-region" 
-              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all duration-300 whitespace-nowrap ${
+              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 whitespace-nowrap ${
                 pathname === '/check-region' ? activeNavPill : inactiveNavPill
               }`}
             >
@@ -144,10 +157,10 @@ export default function Navbar() {
           <div className="flex items-center gap-1.5 sm:gap-2.5 relative z-10">
             <Link 
               href="/history" 
-              className={`border px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] font-bold transition-all whitespace-nowrap ${
+              className={`border px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] font-bold transition-colors duration-150 whitespace-nowrap ${
                 pathname === '/history'
                   ? activeNavPill
-                  : 'bg-[#281E76]/65 border-[#C3A9E0]/30 text-[#F5F0DC] hover:bg-[#413C8F] hover:text-white'
+                  : 'bg-[#281E76]/85 border-[#C3A9E0]/30 text-[#F5F0DC] hover:bg-[#413C8F] hover:text-white'
               }`}
             >
               Track Order
@@ -155,7 +168,7 @@ export default function Navbar() {
             
             <button 
               onClick={() => setShowModal(true)}
-              className="bg-gradient-to-r from-[#281E76]/85 via-[#413C8F]/85 to-[#4C9AB2]/55 hover:opacity-95 border border-[#C3A9E0]/45 text-[#F5F0DC] px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-all shadow-[0_6px_18px_rgba(76,154,178,0.28)] whitespace-nowrap"
+              className="bg-gradient-to-r from-[#281E76] via-[#413C8F] to-[#4C9AB2]/70 hover:opacity-95 border border-[#C3A9E0]/45 text-[#F5F0DC] px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-opacity duration-150 whitespace-nowrap"
             >
               💳 {user ? `${balance.toLocaleString()} Ks` : '0 Ks'}
             </button>
@@ -163,7 +176,7 @@ export default function Navbar() {
             {user ? (
               <button
                 onClick={() => setShowModal(true)}
-                className="w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-[10px] md:text-xs border-2 border-[#F5F0DC]/80 shadow-[0_8px_18px_rgba(195,169,224,0.4)] flex-shrink-0 hover:scale-105 transition-transform"
+                className="w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-[10px] md:text-xs border-2 border-[#F5F0DC]/80 flex-shrink-0 transition-transform duration-150 hover:scale-105"
               >
                 {avatarUrl ? (
                   <img
@@ -180,7 +193,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white px-3.5 py-1.5 sm:px-4 sm:py-2 md:px-5 md:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-all shadow-[0_8px_20px_rgba(76,154,178,0.4)] border border-[#C3A9E0]/55 whitespace-nowrap"
+                className="bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white px-3.5 py-1.5 sm:px-4 sm:py-2 md:px-5 md:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-opacity duration-150 border border-[#C3A9E0]/55 whitespace-nowrap"
               >
                 Sign In
               </Link>
@@ -192,8 +205,8 @@ export default function Navbar() {
         <div className="flex md:hidden items-center justify-center gap-2 mt-2.5 overflow-x-auto pb-1 scrollbar-hide">
           <Link
             href="/"
-            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap backdrop-blur-xl transition-all ${
-              pathname === '/' ? activeNavPill : 'bg-[#413C8F]/50 text-[#C3A9E0] border border-[#C3A9E0]/25'
+            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
+              pathname === '/' ? activeNavPill : 'bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25'
             }`}
           >
             Home
@@ -201,14 +214,14 @@ export default function Navbar() {
           <Link
             href="/#games"
             onClick={scrollToGames}
-            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap backdrop-blur-xl transition-all bg-[#413C8F]/50 text-[#C3A9E0] border border-[#C3A9E0]/25"
+            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25"
           >
             All Games
           </Link>
           <Link
             href="/check-region"
-            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap backdrop-blur-xl transition-all ${
-              pathname === '/check-region' ? activeNavPill : 'bg-[#413C8F]/50 text-[#C3A9E0] border border-[#C3A9E0]/25'
+            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
+              pathname === '/check-region' ? activeNavPill : 'bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25'
             }`}
           >
             Region Check
@@ -216,23 +229,27 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Live Announcement Bar (Empty Placeholder Banner Removed) */}
+      {/* Smooth GPU-Accelerated Live Announcement Bar */}
       {pathname === '/' && (
-        <div className="mx-auto w-[95%] max-w-4xl z-40 mb-4 mt-2 relative">
+        <div className="mx-auto w-[95%] max-w-4xl z-40 mb-4 mt-1 relative">
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center">
-            <div className="flex items-center gap-2.5 bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
-              <div className="w-2.5 h-2.5 bg-[#4C9AB2] rounded-full animate-pulse shadow-[0_0_10px_#4C9AB2]"></div>
+            <div className="flex items-center gap-2.5 bg-[#2C246E]/85 border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap">
+              <div className="w-2.5 h-2.5 bg-[#4C9AB2] rounded-full animate-pulse"></div>
               <span className="text-[#F5F0DC] text-xs font-extrabold tracking-wide">Admin online</span>
             </div>
 
-            <div className="flex-1 bg-[#413C8F]/45 backdrop-blur-xl border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full shadow-[0_10px_25px_rgba(14,10,48,0.45)]">
-              <span className="text-[#C3A9E0] mr-3 text-sm">✦</span>
-              <div 
-                className="flex-1 overflow-hidden flex items-center"
-                dangerouslySetInnerHTML={{
-                  __html: '<marquee scrollamount="4" class="text-xs text-[#F5F0DC] font-bold mt-0.5 tracking-wide">ငွေကြိုဖြည့်စရာမလိုဘဲ ငွေစာရင်းလွှဲပြေစာပြ၍ တိုက်ရိုက်ဝယ်ယူနိုင်ပါသည်။ &nbsp; • &nbsp; Wallet ထဲ ငွေဖြည့်ထားပါက 24 နာရီလုံး အချိန်မရွေး Auto Topup စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း ရရှိပါမည်။</marquee>'
-                }}
-              />
+            <div className="flex-1 bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full">
+              <span className="text-[#C3A9E0] mr-3 text-sm shrink-0">✦</span>
+              <div className="flex-1 overflow-hidden">
+                <div className="pg-ticker-track text-xs text-[#F5F0DC] font-bold tracking-wide">
+                  <span className="pr-12">
+                    ငွေကြိုဖြည့်စရာမလိုဘဲ ငွေစာရင်းလွှဲပြေစာပြ၍ တိုက်ရိုက်ဝယ်ယူနိုင်ပါသည်။ &nbsp; • &nbsp; Wallet ထဲ ငွေဖြည့်ထားပါက 24 နာရီလုံး အချိန်မရွေး Auto Topup စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း ရရှိပါမည်။
+                  </span>
+                  <span className="pr-12">
+                    ငွေကြိုဖြည့်စရာမလိုဘဲ ငွေစာရင်းလွှဲပြေစာပြ၍ တိုက်ရိုက်ဝယ်ယူနိုင်ပါသည်။ &nbsp; • &nbsp; Wallet ထဲ ငွေဖြည့်ထားပါက 24 နာရီလုံး အချိန်မရွေး Auto Topup စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း ရရှိပါမည်။
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -240,11 +257,11 @@ export default function Navbar() {
 
       {/* MY ACCOUNT MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/80 px-4 backdrop-blur-xl">
-          <div className="bg-gradient-to-br from-[#281E76]/95 via-[#413C8F]/90 to-[#191252]/95 backdrop-blur-2xl p-6 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-sm shadow-[0_25px_60px_rgba(14,10,48,0.85),inset_0_1px_2px_rgba(255,255,255,0.4)] relative text-white overflow-hidden">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/85 px-4 backdrop-blur-sm">
+          <div className="bg-gradient-to-br from-[#281E76] via-[#3A3482] to-[#191252] p-6 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-sm shadow-2xl relative text-white overflow-hidden">
             <button
               onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#191252]/70 border border-[#C3A9E0]/35 text-[#C3A9E0] hover:text-white flex items-center justify-center text-sm transition-all"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#191252]/80 border border-[#C3A9E0]/35 text-[#C3A9E0] hover:text-white flex items-center justify-center text-sm"
             >
               ✕
             </button>
@@ -254,8 +271,8 @@ export default function Navbar() {
             
             {user ? (
               <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-5 bg-[#191252]/65 p-3.5 rounded-2xl border border-[#C3A9E0]/25">
-                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-sm flex-shrink-0 border-2 border-[#F5F0DC]/80 shadow-md">
+                <div className="flex items-center gap-3 mb-5 bg-[#191252]/75 p-3.5 rounded-2xl border border-[#C3A9E0]/25">
+                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] flex items-center justify-center text-[#191252] font-black text-sm flex-shrink-0 border-2 border-[#F5F0DC]/80">
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -275,7 +292,7 @@ export default function Navbar() {
                 </div>
 
                 <div>
-                  <div className="bg-gradient-to-br from-[#4C9AB2]/25 via-[#413C8F]/50 to-[#C3A9E0]/25 border border-[#C3A9E0]/40 p-5 rounded-2xl mb-5 text-center shadow-[0_12px_30px_rgba(14,10,48,0.45)]">
+                  <div className="bg-[#191252]/70 border border-[#C3A9E0]/40 p-5 rounded-2xl mb-5 text-center">
                      <p className="text-[#C3A9E0] text-[10px] uppercase tracking-widest mb-1 font-bold">Current Balance</p>
                      <p className="text-[#F5F0DC] text-3xl font-black mb-1">{balance.toLocaleString()} <span className="text-sm font-semibold text-[#8ee3fc]">Ks</span></p>
                   </div>
@@ -283,13 +300,13 @@ export default function Navbar() {
                     <Link
                       href="/wallet"
                       onClick={() => setShowModal(false)}
-                      className="flex-1 bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] hover:opacity-95 text-[#191252] flex items-center justify-center py-3 rounded-xl text-xs font-black border border-white/45 shadow-[0_8px_20px_rgba(76,154,178,0.4)] transition-all"
+                      className="flex-1 bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] hover:opacity-95 text-[#191252] flex items-center justify-center py-3 rounded-xl text-xs font-black border border-white/45"
                     >
                       Top Up Wallet
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="px-4 bg-[#191252]/75 hover:bg-rose-500/35 border border-[#C3A9E0]/30 hover:border-rose-400/50 text-[#C3A9E0] hover:text-white text-xs font-bold rounded-xl transition-all"
+                      className="px-4 bg-[#191252]/85 hover:bg-rose-500/35 border border-[#C3A9E0]/30 text-[#C3A9E0] hover:text-white text-xs font-bold rounded-xl"
                     >
                       Logout
                     </button>
@@ -304,7 +321,7 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setShowModal(false)}
-                  className="block w-full bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white py-3.5 rounded-xl text-xs font-black border border-[#C3A9E0]/50 shadow-[0_8px_20px_rgba(76,154,178,0.4)] transition-all"
+                  className="block w-full bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white py-3.5 rounded-xl text-xs font-black border border-[#C3A9E0]/50"
                 >
                   Go to Login Page
                 </Link>
