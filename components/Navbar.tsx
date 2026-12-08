@@ -82,9 +82,9 @@ export default function Navbar() {
     : '';
 
   const glassNavCapsule =
-    'bg-[#2C246E]/90 backdrop-blur-md border border-[#C3A9E0]/35 shadow-[0_10px_28px_rgba(14,10,48,0.55)] transform-gpu';
+    'bg-[#261E63]/95 border border-[#C3A9E0]/35 shadow-[0_10px_24px_rgba(14,10,48,0.55),inset_0_1px_1px_rgba(255,255,255,0.2)] transform-gpu';
   const activeNavPill =
-    'bg-gradient-to-r from-[#4C9AB2]/80 via-[#413C8F]/85 to-[#C3A9E0]/70 text-white border border-[#C3A9E0]/55';
+    'bg-gradient-to-r from-[#4C9AB2]/85 via-[#413C8F]/90 to-[#C3A9E0]/75 text-white border border-[#C3A9E0]/55';
   const inactiveNavPill =
     'text-[#C3A9E0]/80 hover:text-white hover:bg-[#C3A9E0]/15 border border-transparent';
 
@@ -106,7 +106,7 @@ export default function Navbar() {
         }
       `}</style>
 
-      <nav className="sticky top-4 mx-auto w-[95%] max-w-6xl z-50 mb-5">
+      <nav className="sticky top-4 mx-auto w-[95%] max-w-6xl z-50 mb-5" style={{ contain: 'layout style' }}>
         <div className={`relative rounded-full px-3 py-2 md:px-6 md:py-3 flex items-center justify-between overflow-hidden ${glassNavCapsule}`}>
           {/* Left Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 relative z-10 group">
@@ -127,7 +127,7 @@ export default function Navbar() {
           </Link>
 
           {/* Center Desktop Navigation Pills */}
-          <div className="hidden md:flex items-center bg-[#191252]/75 rounded-full p-1 border border-[#C3A9E0]/25 gap-1 relative z-10">
+          <div className="hidden md:flex items-center bg-[#191252]/80 rounded-full p-1 border border-[#C3A9E0]/25 gap-1 relative z-10">
             <Link 
               href="/" 
               className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 ${
@@ -160,7 +160,7 @@ export default function Navbar() {
               className={`border px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] font-bold transition-colors duration-150 whitespace-nowrap ${
                 pathname === '/history'
                   ? activeNavPill
-                  : 'bg-[#281E76]/85 border-[#C3A9E0]/30 text-[#F5F0DC] hover:bg-[#413C8F] hover:text-white'
+                  : 'bg-[#281E76]/90 border-[#C3A9E0]/30 text-[#F5F0DC] hover:bg-[#413C8F] hover:text-white'
               }`}
             >
               Track Order
@@ -206,7 +206,7 @@ export default function Navbar() {
           <Link
             href="/"
             className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
-              pathname === '/' ? activeNavPill : 'bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25'
+              pathname === '/' ? activeNavPill : 'bg-[#261E63]/95 text-[#C3A9E0] border border-[#C3A9E0]/25'
             }`}
           >
             Home
@@ -214,14 +214,14 @@ export default function Navbar() {
           <Link
             href="/#games"
             onClick={scrollToGames}
-            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25"
+            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 bg-[#261E63]/95 text-[#C3A9E0] border border-[#C3A9E0]/25"
           >
             All Games
           </Link>
           <Link
             href="/check-region"
             className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
-              pathname === '/check-region' ? activeNavPill : 'bg-[#2C246E]/85 text-[#C3A9E0] border border-[#C3A9E0]/25'
+              pathname === '/check-region' ? activeNavPill : 'bg-[#261E63]/95 text-[#C3A9E0] border border-[#C3A9E0]/25'
             }`}
           >
             Region Check
@@ -233,12 +233,12 @@ export default function Navbar() {
       {pathname === '/' && (
         <div className="mx-auto w-[95%] max-w-4xl z-40 mb-4 mt-1 relative">
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center">
-            <div className="flex items-center gap-2.5 bg-[#2C246E]/85 border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap">
+            <div className="flex items-center gap-2.5 bg-[#261E63]/90 border border-[#C3A9E0]/30 px-4 py-2.5 rounded-full whitespace-nowrap">
               <div className="w-2.5 h-2.5 bg-[#4C9AB2] rounded-full animate-pulse"></div>
               <span className="text-[#F5F0DC] text-xs font-extrabold tracking-wide">Admin online</span>
             </div>
 
-            <div className="flex-1 bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full">
+            <div className="flex-1 bg-[#261E63]/90 border border-[#C3A9E0]/30 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full">
               <span className="text-[#C3A9E0] mr-3 text-sm shrink-0">✦</span>
               <div className="flex-1 overflow-hidden">
                 <div className="pg-ticker-track text-xs text-[#F5F0DC] font-bold tracking-wide">
@@ -257,7 +257,7 @@ export default function Navbar() {
 
       {/* MY ACCOUNT MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/85 px-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120D3D]/85 px-4">
           <div className="bg-gradient-to-br from-[#281E76] via-[#3A3482] to-[#191252] p-6 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-sm shadow-2xl relative text-white overflow-hidden">
             <button
               onClick={() => setShowModal(false)}
