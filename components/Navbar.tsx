@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabase } from '../lib/supabase';
+import CleanNavIcon from './CleanNavIcon';
 
 export default function Navbar() {
   const [user, setUser] = useState<any>(null);
@@ -168,9 +169,10 @@ export default function Navbar() {
             
             <button 
               onClick={() => setShowModal(true)}
-              className="bg-gradient-to-r from-[#281E76] via-[#413C8F] to-[#4C9AB2]/70 hover:opacity-95 border border-[#C3A9E0]/45 text-[#F5F0DC] px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-opacity duration-150 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#281E76] via-[#413C8F] to-[#4C9AB2]/70 hover:opacity-95 border border-[#C3A9E0]/45 text-[#F5F0DC] px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[9px] sm:text-[11px] md:text-xs font-black transition-opacity duration-150 whitespace-nowrap"
             >
-              💳 {user ? `${balance.toLocaleString()} Ks` : '0 Ks'}
+              <CleanNavIcon baseName="nav-wallet" alt="Wallet" className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+              <span>{user ? `${balance.toLocaleString()} Ks` : '0 Ks'}</span>
             </button>
             
             {user ? (

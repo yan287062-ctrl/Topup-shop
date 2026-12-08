@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import BottomNav from '../../components/BottomNav';
 import CelestialBackground from '../../components/CelestialBackground';
+import CleanNavIcon from '../../components/CleanNavIcon';
 import { supabase } from '../../lib/supabase';
 
 type AccountTab =
@@ -110,22 +111,18 @@ export default function AccountPage() {
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [avatarError, setAvatarError] = useState(false);
 
-  // Payment History Filters
   const [paymentSearch, setPaymentSearch] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
 
-  // Balance History Filters
   const [mutationTypeFilter, setMutationTypeFilter] = useState<'all' | 'credit' | 'debit'>('all');
   const [mutationSourceFilter, setMutationSourceFilter] = useState<string>('all');
 
-  // Top Up Balance (Embedded inside /account)
   const [topupAmount, setTopupAmount] = useState<number | string>(50000);
   const [topupMethod, setTopupMethod] = useState('KBZ Pay');
   const [topupSlip, setTopupSlip] = useState<File | null>(null);
   const [isSubmittingTopup, setIsSubmittingTopup] = useState(false);
   const [topupNotice, setTopupNotice] = useState('');
 
-  // Upgrade Level States
   const [selectedLevelId, setSelectedLevelId] = useState<'SILVER' | 'GOLD' | ''>('');
   const [upgradeMethodId, setUpgradeMethodId] = useState<string>('kpay');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -134,7 +131,6 @@ export default function AccountPage() {
   const [upgradeSuccessMsg, setUpgradeSuccessMsg] = useState('');
   const [copiedAcc, setCopiedAcc] = useState(false);
 
-  // Security & 2FA States
   const [is2FAActive, setIs2FAActive] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState<string>('');
   const [mfaQrSrc, setMfaQrSrc] = useState<string>('');
@@ -145,7 +141,6 @@ export default function AccountPage() {
   const [isVerifying2FA, setIsVerifying2FA] = useState(false);
   const [loginSessions, setLoginSessions] = useState<LoginSessionItem[]>([]);
 
-  // Profile Edit State
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [profileSaveMsg, setProfileSaveMsg] = useState('');
 
@@ -207,7 +202,6 @@ export default function AccountPage() {
       setMfaQrSrc(fallbackQr);
     }
 
-    // Build Login Activity list
     const storageKey = `pg_login_sessions_${email}`;
     const nowFormatted = new Date().toLocaleString('en-GB', {
       day: '2-digit',
@@ -266,7 +260,6 @@ export default function AccountPage() {
     loadSession();
   }, []);
 
-  // Determine Current Level from approved Upgrade orders
   const currentLevel = useMemo(() => {
     const approvedUpgrades = orders.filter(
       (o) =>
@@ -283,7 +276,6 @@ export default function AccountPage() {
     [orders]
   );
 
-  // Payment History (Orders excluding account upgrades or all orders)
   const regularOrders = useMemo(
     () => orders.filter((o) => String(o.game_name || '').toLowerCase() !== 'account upgrade'),
     [orders]
@@ -302,7 +294,6 @@ export default function AccountPage() {
     });
   }, [regularOrders, paymentSearch, paymentStatusFilter]);
 
-  // Dashboard Stats
   const totalPaymentsCount = regularOrders.length;
   const totalSpentMmk = useMemo(
     () =>
@@ -313,7 +304,6 @@ export default function AccountPage() {
   );
   const avgOrderValue = totalPaymentsCount > 0 ? Math.round(totalSpentMmk / totalPaymentsCount) : 0;
 
-  // Balance History (Credits & Debits)
   const balanceMutations: MutationItem[] = useMemo(() => {
     const list: MutationItem[] = [];
 
@@ -398,7 +388,6 @@ export default function AccountPage() {
     }
   };
 
-  // Embedded Top Up Submission
   const handleTopupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.email) return alert('ကျေးဇူးပြု၍ အကောင့်ဝင်ပါ။');
@@ -447,7 +436,6 @@ export default function AccountPage() {
     }
   };
 
-  // Upgrade Level Submission
   const handleConfirmUpgradeSubmit = async () => {
     if (!user?.email || !selectedLevelObj) return;
     if (!upgradeSlip) return alert('ငွေလွှဲပြေစာ (Screenshot) အရင်တင်ပေးပါ။');
@@ -496,7 +484,6 @@ export default function AccountPage() {
     }
   };
 
-  // Verify 6-digit 2FA Code
   const handleVerify2FA = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = otpCode.replace(/\D/g, '');
@@ -594,7 +581,6 @@ export default function AccountPage() {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Member';
   const initials = displayName.substring(0, 2).toUpperCase();
 
-  // Lightweight 60fps Celestial Glass Tokens
   const glassCard =
     'bg-[#2C246E]/88 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_14px_32px_rgba(12,8,44,0.5)] transform-gpu';
   const glassSubCard =
@@ -608,14 +594,14 @@ export default function AccountPage() {
   const primaryBtn =
     'bg-gradient-to-r from-[#4C9AB2] via-[#4A43A3] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55';
 
-  const sidebarItems: { id: AccountTab; label: string; icon: string }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: '⊞' },
-    { id: 'payments', label: 'Payment History', icon: '🧾' },
-    { id: 'messages', label: 'Messages', icon: '✉️' },
-    { id: 'topup', label: 'Top Up Balance', icon: '💳' },
-    { id: 'balance_history', label: 'Balance History', icon: '⇄' },
-    { id: 'upgrade', label: 'Upgrade Level', icon: '⬆' },
-    { id: 'settings', label: 'Settings', icon: '⚙' },
+  const sidebarItems: { id: AccountTab; label: string; customIcon?: string; fallbackIcon?: string }[] = [
+    { id: 'dashboard', label: 'Dashboard', fallbackIcon: '⊞' },
+    { id: 'payments', label: 'Payment History', customIcon: 'nav-history' },
+    { id: 'messages', label: 'Messages', customIcon: 'nav-inbox' },
+    { id: 'topup', label: 'Top Up Balance', customIcon: 'nav-wallet' },
+    { id: 'balance_history', label: 'Balance History', fallbackIcon: '⇄' },
+    { id: 'upgrade', label: 'Upgrade Level', fallbackIcon: '⬆' },
+    { id: 'settings', label: 'Settings', fallbackIcon: '⚙' },
   ];
 
   if (loadingUser) {
@@ -641,8 +627,8 @@ export default function AccountPage() {
           <Navbar />
           <div className="max-w-md mx-auto px-4 mt-14">
             <div className={`p-8 text-center ${glassCard}`}>
-              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#221A5B] border border-[#C3A9E0]/40 flex items-center justify-center text-3xl">
-                🔐
+              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#221A5B] border border-[#C3A9E0]/40 flex items-center justify-center">
+                <CleanNavIcon baseName="nav-account" alt="Account" className="w-10 h-10" />
               </div>
               <h1 className="text-xl font-black text-white mb-2">Account Login Required</h1>
               <p className="text-xs text-[#C3A9E0]/80 mb-6">
@@ -670,11 +656,9 @@ export default function AccountPage() {
         <Navbar />
 
         <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2">
-          {/* Two-Column Unified Account Layout (Same Page Switching) */}
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-4 lg:gap-6 items-start">
             {/* ==================== LEFT SIDEBAR ==================== */}
             <aside className={`p-4 md:sticky md:top-24 ${glassCard}`}>
-              {/* Profile Summary */}
               <div className="flex items-center gap-3 pb-4 mb-4 border-b border-[#C3A9E0]/20">
                 <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] border-2 border-[#F5F0DC]/75 flex items-center justify-center text-[#191252] font-black text-sm shrink-0">
                   {avatarUrl ? (
@@ -695,13 +679,14 @@ export default function AccountPage() {
                 </div>
               </div>
 
-              {/* Navigation Buttons */}
               <nav className="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-1 md:pb-0 scrollbar-hide">
                 <Link
                   href="/"
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-colors ${inactiveSideBtn}`}
                 >
-                  <span className="text-sm w-4 text-center">🏠</span>
+                  <span className="w-5 h-5 flex items-center justify-center shrink-0">
+                    <CleanNavIcon baseName="nav-home" alt="Home" className="w-[18px] h-[18px]" />
+                  </span>
                   <span>Home</span>
                 </Link>
 
@@ -716,18 +701,30 @@ export default function AccountPage() {
                         isActive ? activeSideBtn : inactiveSideBtn
                       }`}
                     >
-                      <span className="text-sm w-4 text-center">{item.icon}</span>
+                      <span className="w-5 h-5 flex items-center justify-center shrink-0">
+                        {item.customIcon ? (
+                          <CleanNavIcon
+                            baseName={item.customIcon}
+                            alt={item.label}
+                            className="w-[19px] h-[19px]"
+                          />
+                        ) : (
+                          <span className="text-sm leading-none">{item.fallbackIcon}</span>
+                        )}
+                      </span>
                       <span>{item.label}</span>
                     </button>
                   );
                 })}
               </nav>
 
-              {/* Sidebar Footer Balance Card */}
               <div className="hidden md:block mt-5 pt-4 border-t border-[#C3A9E0]/20">
                 <div className={`p-3.5 ${glassSubCard}`}>
                   <div className="flex items-center justify-between text-[10px] font-bold text-[#C3A9E0]/75 uppercase mb-1">
-                    <span>Balance</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CleanNavIcon baseName="nav-wallet" alt="Balance" className="w-3.5 h-3.5" />
+                      Balance
+                    </span>
                     <span className="text-[#8ee3fc]">{currentLevel}</span>
                   </div>
                   <p className="text-base font-black text-[#F5F0DC] mb-2.5">
@@ -746,7 +743,7 @@ export default function AccountPage() {
 
             {/* ==================== RIGHT CONTENT PANEL ==================== */}
             <section className="min-w-0 space-y-5">
-              {/* ==================== 1. DASHBOARD TAB ==================== */}
+              {/* 1. DASHBOARD TAB */}
               {activeTab === 'dashboard' && (
                 <>
                   <div className={`p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${glassCard}`}>
@@ -761,16 +758,17 @@ export default function AccountPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('topup')}
-                      className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider self-start sm:self-center ${primaryBtn}`}
+                      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider self-start sm:self-center ${primaryBtn}`}
                     >
-                      + TOP UP WALLET
+                      <CleanNavIcon baseName="nav-wallet" alt="Wallet" className="w-4 h-4" />
+                      <span>+ TOP UP WALLET</span>
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className={`p-5 ${glassCard}`}>
-                      <div className="w-8 h-8 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
-                        💳
+                      <div className="w-9 h-9 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3">
+                        <CleanNavIcon baseName="nav-history" alt="Payments" className="w-5 h-5" />
                       </div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]/75">
                         TOTAL PAYMENTS
@@ -779,8 +777,8 @@ export default function AccountPage() {
                     </div>
 
                     <div className={`p-5 ${glassCard}`}>
-                      <div className="w-8 h-8 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
-                        💰
+                      <div className="w-9 h-9 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3">
+                        <CleanNavIcon baseName="nav-wallet" alt="Spent" className="w-5 h-5" />
                       </div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]/75">
                         TOTAL SPENT
@@ -791,7 +789,7 @@ export default function AccountPage() {
                     </div>
 
                     <div className={`p-5 ${glassCard}`}>
-                      <div className="w-8 h-8 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
+                      <div className="w-9 h-9 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
                         📊
                       </div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]/75">
@@ -803,7 +801,7 @@ export default function AccountPage() {
                     </div>
 
                     <div className={`p-5 ${glassCard}`}>
-                      <div className="w-8 h-8 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
+                      <div className="w-9 h-9 rounded-xl bg-[#221A5B] border border-[#C3A9E0]/30 flex items-center justify-center mb-3 text-sm">
                         ⭐
                       </div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]/75">
@@ -871,7 +869,7 @@ export default function AccountPage() {
                 </>
               )}
 
-              {/* ==================== 2. PAYMENT HISTORY TAB ==================== */}
+              {/* 2. PAYMENT HISTORY TAB */}
               {activeTab === 'payments' && (
                 <div className={`p-5 sm:p-6 space-y-5 ${glassCard}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -905,6 +903,9 @@ export default function AccountPage() {
 
                   {filteredPayments.length === 0 ? (
                     <div className={`p-10 text-center ${glassSubCard}`}>
+                      <div className="flex justify-center mb-3">
+                        <CleanNavIcon baseName="nav-history" alt="History" className="w-10 h-10 opacity-85" />
+                      </div>
                       <p className="text-sm font-bold text-white mb-1">No payment orders found</p>
                       <p className="text-xs text-[#C3A9E0]/70">
                         ဂိမ်းပစ္စည်းများ ဝယ်ယူပြီးပါက ဤနေရာတွင် မှတ်တမ်းပေါ်လာပါမည်။
@@ -952,7 +953,7 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* ==================== 3. MESSAGES (INBOX) TAB ==================== */}
+              {/* 3. MESSAGES (INBOX) TAB */}
               {activeTab === 'messages' && (
                 <div className={`p-5 sm:p-6 space-y-4 ${glassCard}`}>
                   <div>
@@ -964,7 +965,9 @@ export default function AccountPage() {
 
                   {announcements.length === 0 ? (
                     <div className={`p-10 text-center ${glassSubCard}`}>
-                      <p className="text-2xl mb-2">✉️</p>
+                      <div className="flex justify-center mb-3">
+                        <CleanNavIcon baseName="nav-inbox" alt="Messages" className="w-10 h-10 opacity-85" />
+                      </div>
                       <p className="text-sm font-bold text-white">No messages yet</p>
                       <p className="text-xs text-[#C3A9E0]/70 mt-1">
                         Admin မှ ပေးပို့သော ကြေငြာချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။
@@ -993,7 +996,7 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* ==================== 4. TOP UP BALANCE TAB ==================== */}
+              {/* 4. TOP UP BALANCE TAB */}
               {activeTab === 'topup' && (
                 <div className={`p-5 sm:p-6 space-y-5 ${glassCard}`}>
                   <div>
@@ -1109,7 +1112,7 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* ==================== 5. BALANCE HISTORY TAB (SEPARATE FROM PAYMENT HISTORY) ==================== */}
+              {/* 5. BALANCE HISTORY TAB */}
               {activeTab === 'balance_history' && (
                 <div className="space-y-4">
                   <div className={`p-5 sm:p-6 ${glassCard}`}>
@@ -1118,7 +1121,6 @@ export default function AccountPage() {
                       Track all credits and debits on your balance.
                     </p>
 
-                    {/* 4 Balance Stat Cards (Matches Screenshot 3) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
                       <div className={`p-4 ${glassSubCard}`}>
                         <p className="text-[11px] font-semibold text-[#C3A9E0]/75">Current Balance</p>
@@ -1149,7 +1151,6 @@ export default function AccountPage() {
                       </div>
                     </div>
 
-                    {/* Filter Bar: All | Credit | Debit + All Sources */}
                     <div className={`p-3 flex flex-wrap items-center gap-2 mb-4 ${glassSubCard}`}>
                       {(['all', 'credit', 'debit'] as const).map((f) => (
                         <button
@@ -1178,7 +1179,6 @@ export default function AccountPage() {
                       </select>
                     </div>
 
-                    {/* Mutation List / Empty State */}
                     {filteredMutations.length === 0 ? (
                       <div className={`py-14 px-4 text-center ${glassSubCard}`}>
                         <div className="text-3xl text-[#C3A9E0]/70 mb-3">⇄</div>
@@ -1231,7 +1231,7 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* ==================== 6. UPGRADE LEVEL TAB (Matches Screenshot 2) ==================== */}
+              {/* 6. UPGRADE LEVEL TAB */}
               {activeTab === 'upgrade' && (
                 <div className="space-y-4">
                   {upgradeSuccessMsg && (
@@ -1241,7 +1241,6 @@ export default function AccountPage() {
                   )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 items-start">
-                    {/* Left Upgrade Selector Card */}
                     <div className={`p-5 sm:p-6 space-y-6 ${glassCard}`}>
                       <div className="flex items-center justify-between border-b border-[#C3A9E0]/20 pb-4">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#C3A9E0]/70">
@@ -1252,7 +1251,6 @@ export default function AccountPage() {
                         </span>
                       </div>
 
-                      {/* Choose Level */}
                       <div>
                         <h2 className="text-sm font-black text-white">Choose Level</h2>
                         <p className="text-[11px] text-[#C3A9E0]/70 mb-3">
@@ -1293,7 +1291,6 @@ export default function AccountPage() {
                         </div>
                       </div>
 
-                      {/* Payment Method (Direct Payment with Existing Icons) */}
                       <div>
                         <h2 className="text-sm font-black text-white">Payment Method</h2>
                         <p className="text-[11px] text-[#C3A9E0]/70 mb-3">
@@ -1334,7 +1331,6 @@ export default function AccountPage() {
                       </div>
                     </div>
 
-                    {/* Right Summary & Recent Upgrades */}
                     <div className="space-y-4">
                       <div className={`p-5 ${glassCard}`}>
                         <h3 className="text-sm font-black text-white mb-4">Summary</h3>
@@ -1422,7 +1418,7 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* ==================== 7. SETTINGS TAB (PROFILE & SECURITY — Matches Screenshot 4) ==================== */}
+              {/* 7. SETTINGS TAB */}
               {activeTab === 'settings' && (
                 <div className="space-y-4">
                   <div className={`p-5 sm:p-6 ${glassCard}`}>
@@ -1431,7 +1427,6 @@ export default function AccountPage() {
                       Manage personal info &amp; account security.
                     </p>
 
-                    {/* Sub-tabs: Profile | Security */}
                     <div className="flex items-center gap-2 mb-6">
                       <button
                         type="button"
@@ -1504,7 +1499,6 @@ export default function AccountPage() {
                       </form>
                     ) : (
                       <div className="space-y-5">
-                        {/* 2FA Status Banner */}
                         <div
                           className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
                             is2FAActive
@@ -1551,7 +1545,6 @@ export default function AccountPage() {
                           </div>
                         )}
 
-                        {/* Two-Factor Authentication Card */}
                         <div className={`p-5 space-y-5 ${glassSubCard}`}>
                           <div>
                             <h2 className="text-sm font-black text-white">
@@ -1562,7 +1555,6 @@ export default function AccountPage() {
                             </p>
                           </div>
 
-                          {/* Step 1 */}
                           <div className="space-y-2">
                             <div className="flex items-center gap-2.5">
                               <span className="w-5 h-5 rounded-full bg-[#4C9AB2]/30 border border-[#8ee3fc]/50 text-[#8ee3fc] text-[10px] font-black flex items-center justify-center">
@@ -1587,7 +1579,6 @@ export default function AccountPage() {
                             </div>
                           </div>
 
-                          {/* Step 2 */}
                           <div className="space-y-2.5 pt-2 border-t border-[#C3A9E0]/15">
                             <div className="flex items-center gap-2.5">
                               <span className="w-5 h-5 rounded-full bg-[#4C9AB2]/30 border border-[#8ee3fc]/50 text-[#8ee3fc] text-[10px] font-black flex items-center justify-center">
@@ -1632,7 +1623,6 @@ export default function AccountPage() {
                             </div>
                           </div>
 
-                          {/* Step 3 */}
                           <form
                             onSubmit={handleVerify2FA}
                             className="space-y-2.5 pt-2 border-t border-[#C3A9E0]/15"
@@ -1671,7 +1661,6 @@ export default function AccountPage() {
                           </form>
                         </div>
 
-                        {/* Login Activity Card */}
                         <div className={`p-5 space-y-3.5 ${glassSubCard}`}>
                           <div>
                             <h2 className="text-sm font-black text-white">Login Activity</h2>
@@ -1732,7 +1721,7 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* ==================== UPGRADE PAYMENT MODAL ==================== */}
+      {/* UPGRADE PAYMENT MODAL */}
       {showUpgradeModal && selectedLevelObj && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120D3D]/85 px-4">
           <div className="bg-gradient-to-br from-[#281E76] via-[#3A3482] to-[#191252] p-6 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-md shadow-2xl relative text-white">
