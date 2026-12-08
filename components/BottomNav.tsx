@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const EXTENSIONS = ['png', 'webp', 'jpeg', 'jpg', 'PNG', 'JPG', 'JPEG', 'WEBP'];
+const EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'jfif', 'avif', 'svg', 'PNG', 'JPG', 'JPEG', 'WEBP'];
 
 function NavCustomImg({
   baseName,
@@ -18,8 +18,25 @@ function NavCustomImg({
   sizeClass?: string;
 }) {
   const [extIndex, setExtIndex] = useState(0);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const triedRef = useRef(-1);
 
-  if (extIndex >= EXTENSIONS.length) {
+  const src = extIndex < EXTENSIONS.length ? `/${baseName}.${EXTENSIONS[extIndex]}?v=2` : '';
+
+  const tryNextExt = () => {
+    if (triedRef.current === extIndex) return;
+    triedRef.current = extIndex;
+    setExtIndex((prev) => prev + 1);
+  };
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      tryNextExt();
+    }
+  }, [extIndex]);
+
+  if (!src) {
     return (
       <span className="w-[22px] h-[22px] rounded-full bg-white/15 border border-white/25 inline-block" />
     );
@@ -27,10 +44,12 @@ function NavCustomImg({
 
   return (
     <img
-      src={`/${baseName}.${EXTENSIONS[extIndex]}`}
+      key={src}
+      ref={imgRef}
+      src={src}
       alt={alt}
       decoding="async"
-      onError={() => setExtIndex((prev) => prev + 1)}
+      onError={tryNextExt}
       className={`${sizeClass} object-contain select-none pointer-events-none transition-transform duration-200 ${
         active ? 'scale-110' : 'scale-100 opacity-90'
       }`}
