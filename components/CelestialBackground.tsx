@@ -2,16 +2,36 @@
 
 import React from 'react';
 
-const LIGHT_STARS = [
-  { top: '8%', left: '14%', size: 2.5, dur: '3.6s', delay: '0.2s', color: '#FFFFFF' },
-  { top: '16%', left: '34%', size: 2, dur: '4.4s', delay: '1.1s', color: '#C3A9E0' },
-  { top: '11%', left: '62%', size: 2.5, dur: '3.4s', delay: '0.7s', color: '#8EE3FC' },
-  { top: '24%', left: '84%', size: 2, dur: '4.2s', delay: '1.6s', color: '#FFFFFF' },
-  { top: '38%', left: '12%', size: 2.5, dur: '4.0s', delay: '0.9s', color: '#C3A9E0' },
-  { top: '48%', left: '72%', size: 2, dur: '3.8s', delay: '1.4s', color: '#FFFFFF' },
-  { top: '66%', left: '24%', size: 2.5, dur: '4.5s', delay: '0.5s', color: '#8EE3FC' },
-  { top: '78%', left: '86%', size: 2, dur: '3.7s', delay: '1.9s', color: '#FFFFFF' },
-  { top: '88%', left: '46%', size: 2.5, dur: '4.3s', delay: '1.0s', color: '#C3A9E0' },
+const SNOWFLAKES = [
+  { left: '4%', size: 4, dur: '9s', delay: '0s', opacity: 0.75 },
+  { left: '11%', size: 6, dur: '12s', delay: '-3s', opacity: 0.6 },
+  { left: '18%', size: 3.5, dur: '8.5s', delay: '-1.5s', opacity: 0.8 },
+  { left: '25%', size: 5.5, dur: '11s', delay: '-5s', opacity: 0.55 },
+  { left: '32%', size: 4, dur: '10s', delay: '-2s', opacity: 0.7 },
+  { left: '39%', size: 6.5, dur: '13s', delay: '-6s', opacity: 0.5 },
+  { left: '47%', size: 3.5, dur: '9.5s', delay: '-0.8s', opacity: 0.75 },
+  { left: '54%', size: 5, dur: '11.5s', delay: '-4.2s', opacity: 0.65 },
+  { left: '61%', size: 4, dur: '8.8s', delay: '-2.6s', opacity: 0.8 },
+  { left: '68%', size: 6, dur: '12.5s', delay: '-7s', opacity: 0.55 },
+  { left: '75%', size: 3.5, dur: '9.2s', delay: '-1.2s', opacity: 0.75 },
+  { left: '82%', size: 5.5, dur: '10.8s', delay: '-3.8s', opacity: 0.65 },
+  { left: '89%', size: 4.5, dur: '11.2s', delay: '-5.5s', opacity: 0.7 },
+  { left: '95%', size: 3.5, dur: '8.6s', delay: '-0.5s', opacity: 0.8 },
+];
+
+const FAIRY_LIGHTS = [
+  { color: '#EF4444', delay: '0s' },
+  { color: '#F7D774', delay: '0.4s' },
+  { color: '#10B981', delay: '0.8s' },
+  { color: '#38BDF8', delay: '1.2s' },
+  { color: '#EF4444', delay: '0.2s' },
+  { color: '#F7D774', delay: '0.6s' },
+  { color: '#10B981', delay: '1.0s' },
+  { color: '#EF4444', delay: '0.5s' },
+  { color: '#F7D774', delay: '0.9s' },
+  { color: '#38BDF8', delay: '0.3s' },
+  { color: '#10B981', delay: '0.7s' },
+  { color: '#F7D774', delay: '1.1s' },
 ];
 
 function CelestialBackground() {
@@ -22,80 +42,87 @@ function CelestialBackground() {
       style={{
         contain: 'strict',
         background: `
-          radial-gradient(circle at 12% 10%, rgba(195, 169, 224, 0.24) 0%, rgba(195, 169, 224, 0) 42%),
-          radial-gradient(circle at 90% 28%, rgba(76, 154, 178, 0.22) 0%, rgba(76, 154, 178, 0) 45%),
-          radial-gradient(circle at 35% 92%, rgba(65, 60, 143, 0.55) 0%, rgba(25, 18, 82, 0) 50%),
-          linear-gradient(135deg, #191252 0%, #281E76 52%, #3A3586 100%)
+          radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.24) 0%, rgba(220, 38, 38, 0) 40%),
+          radial-gradient(circle at 88% 14%, rgba(247, 215, 116, 0.2) 0%, rgba(247, 215, 116, 0) 42%),
+          radial-gradient(circle at 50% 95%, rgba(16, 94, 72, 0.42) 0%, rgba(7, 22, 21, 0) 55%),
+          linear-gradient(150deg, #071615 0%, #0D2522 50%, #191224 100%)
         `,
       }}
     >
       <style>{`
-        @keyframes pgTwinkleLite {
-          0%, 100% { opacity: 0.28; }
-          50% { opacity: 0.95; }
+        @keyframes pgSnowFall {
+          0% { transform: translate3d(0, -10vh, 0); }
+          50% { transform: translate3d(16px, 50vh, 0); }
+          100% { transform: translate3d(-10px, 110vh, 0); }
         }
-        @keyframes pgShootLite {
-          0% { transform: translate3d(0, 0, 0) rotate(-35deg); opacity: 0; }
-          8% { opacity: 0.9; }
-          24% { transform: translate3d(-260px, 180px, 0) rotate(-35deg); opacity: 0; }
-          100% { transform: translate3d(-260px, 180px, 0) rotate(-35deg); opacity: 0; }
+        @keyframes pgBulbTwinkle {
+          0%, 100% { opacity: 0.45; }
+          50% { opacity: 1; }
         }
-        .pg-star-dot {
-          animation: pgTwinkleLite var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+        .pg-snowflake {
+          position: absolute;
+          top: -12px;
+          border-radius: 9999px;
+          background: radial-gradient(circle, #FFFFFF 20%, rgba(224, 242, 254, 0.45) 100%);
+          animation: pgSnowFall var(--sdur, 10s) linear var(--sdelay, 0s) infinite;
+          will-change: transform;
+        }
+        .pg-fairy-bulb {
+          animation: pgBulbTwinkle 2.2s ease-in-out var(--bdelay, 0s) infinite;
           will-change: opacity;
         }
-        .pg-shoot-lite {
-          position: absolute;
-          width: 90px;
-          height: 1.5px;
-          border-radius: 9999px;
-          background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(142,227,252,0.45), transparent);
-          animation: pgShootLite var(--sdur, 7s) linear var(--sdelay, 0s) infinite;
-          will-change: transform, opacity;
-        }
         @media (prefers-reduced-motion: reduce) {
-          .pg-star-dot, .pg-shoot-lite { animation: none; }
+          .pg-snowflake, .pg-fairy-bulb { animation: none; }
         }
       `}</style>
 
-      {/* Static Crescent Moon (Zero Repaint Cost) */}
-      <div className="absolute top-14 right-6 md:right-14 opacity-25">
-        <svg width="76" height="76" viewBox="0 0 100 100" fill="none">
+      {/* Top Twinkling Christmas Fairy Lights */}
+      <div className="absolute top-0 left-0 right-0 flex items-start justify-around px-2">
+        <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-[#F7D774]/25" />
+        {FAIRY_LIGHTS.map((bulb, idx) => (
+          <div key={idx} className="flex flex-col items-center">
+            <span className="w-[1.5px] h-2 bg-[#F7D774]/35" />
+            <span
+              className="pg-fairy-bulb w-2 h-2.5 rounded-full"
+              style={
+                {
+                  backgroundColor: bulb.color,
+                  boxShadow: `0 0 8px ${bulb.color}`,
+                  '--bdelay': bulb.delay,
+                } as React.CSSProperties
+              }
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Subtle Golden Christmas Star at Top-Right */}
+      <div className="absolute top-16 right-6 md:right-14 opacity-30">
+        <svg width="68" height="68" viewBox="0 0 100 100" fill="none">
           <path
-            d="M68 14C46.5 14 29 31.5 29 53C29 74.5 46.5 92 68 92C75.5 92 82.5 89.8 88.5 86C73 84.5 61 71.4 61 55.5C61 39.6 73 26.5 88.5 25C82.5 18.2 75.5 14 68 14Z"
-            fill="#F5F0DC"
+            d="M50 6L58 38L92 50L58 62L50 94L42 62L8 50L42 38L50 6Z"
+            fill="#F7D774"
           />
         </svg>
       </div>
 
-      {/* Lightweight GPU Twinkling Stars */}
-      {LIGHT_STARS.map((star, idx) => (
+      {/* Lightweight GPU Falling Snowflakes */}
+      {SNOWFLAKES.map((flake, idx) => (
         <span
           key={idx}
-          className="pg-star-dot absolute rounded-full"
+          className="pg-snowflake"
           style={
             {
-              top: star.top,
-              left: star.left,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              backgroundColor: star.color,
-              '--dur': star.dur,
-              '--delay': star.delay,
+              left: flake.left,
+              width: `${flake.size}px`,
+              height: `${flake.size}px`,
+              opacity: flake.opacity,
+              '--sdur': flake.dur,
+              '--sdelay': flake.delay,
             } as React.CSSProperties
           }
         />
       ))}
-
-      {/* 2 Lightweight GPU Shooting Stars */}
-      <div
-        className="pg-shoot-lite"
-        style={{ top: '10%', left: '84%', '--sdur': '7.5s', '--sdelay': '0.8s' } as React.CSSProperties}
-      />
-      <div
-        className="pg-shoot-lite"
-        style={{ top: '26%', left: '92%', '--sdur': '9s', '--sdelay': '4.2s' } as React.CSSProperties}
-      />
     </div>
   );
 }

@@ -143,3 +143,48 @@ textarea {
   font-family: 'JetBrains Mono', 'Noto Sans Myanmar', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   letter-spacing: -0.01em;
 }
+/* ================= 🎄 CHRISTMAS THEME START 🎄 ================= */
+main[class*="bg-[#191252]"] {
+  background-color: #071615 !important;
+}
+
+/* Main Glass Cards -> Deep Pine Emerald with Warm Gold Border */
+[class*="bg-[#2C246E]"],
+[class*="bg-[#413C8F]/40"],
+[class*="bg-[#413C8F]/50"] {
+  background-color: rgba(14, 39, 35, 0.88) !important;
+  border-color: rgba(247, 215, 116, 0.3) !important;
+}
+
+/* Sub Cards -> Rich Forest Slate */
+[class*="bg-[#241C61]"],
+[class*="bg-[#221A5B]"],
+[class*="bg-[#281E76]/50"],
+[class*="bg-[#281E76]/55"],
+[class*="bg-[#281E76]/85"],
+[class*="bg-[#1D1652]"] {
+  background-color: rgba(9, 27, 25, 0.9) !important;
+  border-color: rgba(247, 215, 116, 0.22) !important;
+}
+
+/* Inputs & Dark Boxes */
+[class*="bg-[#181148]"],
+[class*="bg-[#191252]/"] {
+  background-color: rgba(6, 20, 19, 0.92) !important;
+  border-color: rgba(247, 215, 116, 0.28) !important;
+}
+
+/* Primary Buttons & Active Tabs -> Festive Crimson Red to Warm Gold */
+[class*="from-[#4C9AB2]"][class*="to-[#C3A9E0]"] {
+  background-image: linear-gradient(90deg, #dc2626 0%, #b91c1c 52%, #d97706 100%) !important;
+  border-color: rgba(247, 215, 116, 0.6) !important;
+  color: #ffffff !important;
+}
+
+/* Hero Iridescent Banner -> Cozy Pine & Burgundy Glow */
+[class*="from-[#4D3B94]"][class*="to-[#2C5B7C]"],
+[class*="from-[#C3A9E0]/30"][class*="to-[#4C9AB2]/35"] {
+  background-image: linear-gradient(135deg, rgba(127, 29, 29, 0.72) 0%, rgba(14, 39, 35, 0.92) 55%, rgba(180, 83, 9, 0.42) 100%) !important;
+  border-color: rgba(247, 215, 116, 0.45) !important;
+}
+/* ================= 🎄 CHRISTMAS THEME END 🎄 ================= */
