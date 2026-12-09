@@ -253,18 +253,6 @@ export default function Home() {
     return filteredGames.slice(0, visibleLimit);
   }, [filteredGames, visibleLimit, searchQuery, activeCategory]);
 
-  // Top 3 Editorial Magazine Picks
-  const magazineFeatured = useMemo(() => {
-    const pickIds = ['mobile-legends', 'pubg-uc', 'magic-chess'];
-    const found = pickIds
-      .map((id) => games.find((g) => g.id === id))
-      .filter((g): g is GameCardItem => Boolean(g));
-    return found.length === 3 ? found : games.slice(0, 3);
-  }, [games]);
-
-  const showMagazineHero = activeCategory === 'All' && !searchQuery.trim() && magazineFeatured.length >= 3;
-
-  // Theme section surfaces
   const glassCard =
     'bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
   const glassSubCard =
@@ -279,8 +267,7 @@ export default function Home() {
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
       <style>{`
-        /* ==================== Magazine Responsive Breakpoints ==================== */
-        /* Phone (< 480px): Neat 3-Column White Cards + Compact Cover */
+        /* Phone (< 480px): 3-Col Clean White Cards */
         .pg-mag-container {
           width: 100%;
           max-width: 1120px;
@@ -289,166 +276,51 @@ export default function Home() {
           padding-left: 12px;
           padding-right: 12px;
         }
-
-        .pg-mag-spotlight {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 10px;
-        }
-
-        .pg-mag-side-stack {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 8px;
-        }
-
         .pg-mag-grid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 8px;
         }
-
-        .pg-card-radius {
-          border-radius: 14px;
-        }
-
-        .pg-card-body {
-          padding: 8px 8px 9px;
-        }
-
-        .pg-card-title {
-          font-size: 11px;
-          line-height: 1.25;
-        }
-
-        .pg-card-sub {
-          font-size: 9px;
-          line-height: 1.2;
-        }
-
-        .pg-card-price-row {
-          margin-top: 8px;
-        }
-
-        .pg-price-from {
-          display: none;
-        }
-
-        .pg-card-price {
-          font-size: 10px;
-        }
-
-        .pg-card-arrow {
-          width: 20px;
-          height: 20px;
-        }
-
-        .pg-card-fav {
-          width: 22px;
-          height: 22px;
-          top: 6px;
-          right: 6px;
-          font-size: 10px;
-        }
+        .pg-card-radius { border-radius: 14px; }
+        .pg-card-body { padding: 8px 8px 9px; }
+        .pg-card-title { font-size: 11px; line-height: 1.25; }
+        .pg-card-sub { font-size: 9px; line-height: 1.2; }
+        .pg-card-price-row { margin-top: 8px; }
+        .pg-price-from { display: none; }
+        .pg-card-price { font-size: 10px; }
+        .pg-card-arrow { width: 20px; height: 20px; }
+        .pg-card-fav { width: 22px; height: 22px; top: 6px; right: 6px; font-size: 10px; }
 
         /* Tablet (>= 480px) */
         @media (min-width: 480px) {
-          .pg-mag-container {
-            padding-left: 16px;
-            padding-right: 16px;
-          }
-          .pg-mag-spotlight {
-            gap: 12px;
-          }
-          .pg-mag-side-stack {
-            gap: 12px;
-          }
-          .pg-mag-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
-          }
-          .pg-card-radius {
-            border-radius: 18px;
-          }
-          .pg-card-body {
-            padding: 11px 12px 12px;
-          }
-          .pg-card-title {
-            font-size: 12.5px;
-          }
-          .pg-card-sub {
-            font-size: 10.5px;
-          }
-          .pg-card-price-row {
-            margin-top: 12px;
-          }
-          .pg-price-from {
-            display: inline;
-          }
-          .pg-card-price {
-            font-size: 11px;
-          }
-          .pg-card-arrow {
-            width: 24px;
-            height: 24px;
-          }
-          .pg-card-fav {
-            width: 26px;
-            height: 26px;
-            top: 8px;
-            right: 8px;
-            font-size: 12px;
-          }
+          .pg-mag-container { padding-left: 16px; padding-right: 16px; }
+          .pg-mag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+          .pg-card-radius { border-radius: 18px; }
+          .pg-card-body { padding: 11px 12px 12px; }
+          .pg-card-title { font-size: 12.5px; }
+          .pg-card-sub { font-size: 10.5px; }
+          .pg-card-price-row { margin-top: 12px; }
+          .pg-price-from { display: inline; }
+          .pg-card-price { font-size: 11px; }
+          .pg-card-arrow { width: 24px; height: 24px; }
+          .pg-card-fav { width: 26px; height: 26px; top: 8px; right: 8px; font-size: 12px; }
         }
 
         /* Laptop (>= 768px) */
         @media (min-width: 768px) {
-          .pg-mag-spotlight {
-            grid-template-columns: 1.35fr 1fr;
-            gap: 16px;
-          }
-          .pg-mag-side-stack {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-          .pg-mag-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
-          }
-          .pg-card-radius {
-            border-radius: 20px;
-          }
-          .pg-card-body {
-            padding: 12px 14px 14px;
-          }
-          .pg-card-title {
-            font-size: 13px;
-          }
-          .pg-card-sub {
-            font-size: 11px;
-          }
-          .pg-card-arrow {
-            width: 26px;
-            height: 26px;
-          }
+          .pg-mag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+          .pg-card-radius { border-radius: 20px; }
+          .pg-card-body { padding: 12px 14px 14px; }
+          .pg-card-title { font-size: 13px; }
+          .pg-card-sub { font-size: 11px; }
+          .pg-card-arrow { width: 26px; height: 26px; }
         }
 
         /* Desktop (>= 1024px) */
         @media (min-width: 1024px) {
-          .pg-mag-spotlight {
-            grid-template-columns: 1.45fr 1fr;
-            gap: 18px;
-          }
-          .pg-mag-grid {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 16px;
-          }
-          .pg-card-body {
-            padding: 13px 14px 14px;
-          }
-          .pg-card-title {
-            font-size: 13.5px;
-          }
+          .pg-mag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+          .pg-card-body { padding: 13px 14px 14px; }
+          .pg-card-title { font-size: 13.5px; }
         }
       `}</style>
 
@@ -507,111 +379,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ==================== Magazine Editorial Spotlight ==================== */}
-        {showMagazineHero && (
-          <section className="pg-mag-container mb-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="inline-flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#C9A04E]" />
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#EFE3C8]">
-                  Magazine Spotlight · Featured
-                </span>
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#C9A04E]">
-                Instant Auto-Fill
-              </span>
-            </div>
-
-            <div className="pg-mag-spotlight">
-              {/* Primary Editorial Cover Card (White) */}
-              {(() => {
-                const lead = magazineFeatured[0];
-                return (
-                  <Link
-                    href={`/topup/${lead.id}`}
-                    className="bg-white rounded-[20px] overflow-hidden border-2 border-transparent hover:border-[#B5141B] shadow-[0_12px_28px_rgba(12,6,18,0.3)] transition-all duration-200 hover:-translate-y-0.5 flex flex-row min-[768px]:flex-col group transform-gpu"
-                  >
-                    <div className="w-[116px] min-[480px]:w-[155px] min-[768px]:w-full aspect-square min-[768px]:aspect-[16/9] shrink-0 bg-[#F3F4F6] relative overflow-hidden">
-                      <span className="absolute top-2 left-2 z-10 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-[#B5141B] text-white shadow">
-                        HOT PICK
-                      </span>
-                      <img
-                        src={lead.img}
-                        alt={lead.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-3.5 min-[768px]:p-5 bg-white flex flex-col justify-between flex-1 min-w-0">
-                      <div>
-                        <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-[#B5141B] mb-1">
-                          Editor&apos;s Choice · #1 Best Seller
-                        </p>
-                        <h3 className="text-[#111827] font-black text-sm min-[480px]:text-base min-[768px]:text-xl leading-tight truncate">
-                          {lead.name}
-                        </h3>
-                        <p className="text-[#6B7280] text-[11px] min-[768px]:text-xs font-medium mt-0.5">
-                          {lead.sub} — 24/7 Automated Instant Delivery
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[#F3F4F6]">
-                        <span className="text-[#6B7280] text-[11px] sm:text-xs font-medium">
-                          from <strong className="text-[#111827] font-black text-xs sm:text-sm">K {(lead.minPrice || 3461).toLocaleString()}</strong>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B5141B] text-white text-[10px] sm:text-xs font-black group-hover:bg-[#991117] transition-colors">
-                          Top Up →
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })()}
-
-              {/* Right 2 Editorial Side Cards (White) */}
-              <div className="pg-mag-side-stack">
-                {magazineFeatured.slice(1, 3).map((item, idx) => (
-                  <Link
-                    key={item.id}
-                    href={`/topup/${item.id}`}
-                    className="bg-white rounded-[16px] min-[768px]:rounded-[20px] overflow-hidden border-2 border-transparent hover:border-[#B5141B] shadow-[0_8px_22px_rgba(12,6,18,0.26)] transition-all duration-200 hover:-translate-y-0.5 flex flex-col min-[768px]:flex-row group transform-gpu"
-                  >
-                    <div className="w-full min-[768px]:w-[126px] aspect-[16/10] min-[768px]:aspect-square shrink-0 bg-[#F3F4F6] relative overflow-hidden">
-                      <span className="absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black uppercase bg-[#111827]/80 text-[#EFE3C8]">
-                        #{idx + 2} TRENDING
-                      </span>
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-2.5 min-[768px]:p-4 bg-white flex flex-col justify-between flex-1 min-w-0">
-                      <div>
-                        <h4 className="text-[#111827] font-extrabold text-[12px] min-[768px]:text-sm truncate">
-                          {item.name}
-                        </h4>
-                        <p className="text-[#9CA3AF] text-[10px] min-[768px]:text-[11px] font-medium truncate mt-0.5">
-                          {item.sub}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between mt-2.5">
-                        <span className="text-[#6B7280] text-[10px] min-[768px]:text-[11px] font-medium truncate">
-                          <span className="pg-price-from">from </span>
-                          <strong className="text-[#111827] font-extrabold">K {(item.minPrice || 900).toLocaleString()}</strong>
-                        </span>
-                        <span className="w-6 h-6 rounded-full bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center shrink-0 transition-colors group-hover:bg-[#B5141B] group-hover:text-white">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3" d="M5 12h14m-6-6l6 6-6 6" />
-                          </svg>
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* ==================== Section Header + Search ==================== */}
         <div id="games" className="pg-mag-container mb-3.5 scroll-mt-24 flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#2C246E]/85 border border-[#C3A9E0]/30 self-start">
@@ -634,7 +401,7 @@ export default function Home() {
           />
         </div>
 
-        {/* ==================== Games Grid (White Cards — 3 Phone / 3 Tablet / 4 Laptop / 5 Desktop) ==================== */}
+        {/* ==================== Games Grid (White Cards) ==================== */}
         {displayedGames.length === 0 ? (
           <div className="pg-mag-container">
             <div className={`p-10 text-center ${glassSubCard}`}>
@@ -663,7 +430,6 @@ export default function Home() {
                       href={`/topup/${game.id}`}
                       className="pg-card-radius bg-white overflow-hidden border-2 border-transparent hover:border-[#B5141B] active:border-[#B5141B] shadow-[0_8px_20px_rgba(10,6,18,0.28)] hover:shadow-[0_14px_28px_rgba(181,20,27,0.3)] transition-all duration-200 hover:-translate-y-1 flex flex-col group relative transform-gpu"
                     >
-                      {/* ★ Subtle Favorite Star */}
                       <button
                         type="button"
                         onClick={(e) => toggleFavorite(e, game.id)}
@@ -677,7 +443,6 @@ export default function Home() {
                         {isFav ? '★' : '☆'}
                       </button>
 
-                      {/* Top Crisp Full-Bleed Square Artwork */}
                       <div className="w-full aspect-square relative bg-[#F3F4F6] overflow-hidden flex items-center justify-center">
                         <img
                           src={game.img}
@@ -700,7 +465,6 @@ export default function Home() {
                         />
                       </div>
 
-                      {/* Bottom Pure White Card Info */}
                       <div className="pg-card-body bg-white flex flex-col justify-between flex-1 min-w-0">
                         <div className="min-w-0">
                           <h3 className="pg-card-title text-[#111827] font-extrabold truncate">
@@ -796,7 +560,7 @@ export default function Home() {
             <p className="text-[#C3A9E0]/80 text-sm font-medium leading-relaxed">
               We provide a secure, fast, and automated gaming top-up experience. Thousands of gamers trust Paing Gyi Shop for their daily needs.
             </p>
-            <Link href="#games">
+            <Link href="/all-games">
               <button className="mt-6 bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white text-sm font-black py-3.5 px-8 rounded-full border border-[#C3A9E0]/55 transition-transform duration-150 hover:-translate-y-0.5 uppercase tracking-wider">
                 Top up now
               </button>
@@ -883,6 +647,7 @@ export default function Home() {
               <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Navigation</h4>
               <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
                 <li><Link href="/" className="hover:text-[#EFE3C8]">Home</Link></li>
+                <li><Link href="/all-games" className="hover:text-[#EFE3C8]">All Games</Link></li>
                 <li><Link href="/account" className="hover:text-[#EFE3C8]">My Account</Link></li>
                 <li><Link href="/history" className="hover:text-[#EFE3C8]">Track Order</Link></li>
               </ul>

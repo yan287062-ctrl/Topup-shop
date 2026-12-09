@@ -23,6 +23,11 @@ export default function BottomNav() {
     setActiveIndex(getRouteIndex(pathname));
   }, [pathname]);
 
+  // Hide floating BottomNav completely on /account page
+  if (pathname.startsWith('/account')) {
+    return null;
+  }
+
   const navItems = [
     { label: 'Home', href: '/', baseName: 'nav-home', sizeClass: 'w-[25px] h-[25px]' },
     { label: 'History', href: '/history', baseName: 'nav-history', sizeClass: 'w-[25px] h-[25px]' },
@@ -41,7 +46,6 @@ export default function BottomNav() {
         className="relative h-[74px] rounded-full bg-[#2E4A30]/95 border border-[#C9A04E]/50 shadow-[0_12px_28px_rgba(32,6,8,0.8),inset_0_1px_1px_rgba(239,227,200,0.3)] px-1.5 transform-gpu"
       >
         <div className="relative grid grid-cols-5 h-full w-full items-center">
-          {/* Christmas Red & Antique Gold Sliding Orb */}
           <div
             className="pointer-events-none absolute top-0 left-0 w-1/5 h-full flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
             style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}

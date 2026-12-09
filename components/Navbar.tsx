@@ -71,13 +71,6 @@ export default function Navbar() {
     return 'PG';
   };
 
-  const scrollToGames = (e: React.MouseEvent) => {
-    if (pathname === '/') {
-      e.preventDefault();
-      document.getElementById('games')?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   const avatarUrl = !avatarError
     ? user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
     : '';
@@ -149,9 +142,10 @@ export default function Navbar() {
               Home
             </Link>
             <Link 
-              href="/#games" 
-              onClick={scrollToGames}
-              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 ${inactiveNavPill}`}
+              href="/all-games" 
+              className={`px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-150 ${
+                pathname === '/all-games' ? activeNavPill : inactiveNavPill
+              }`}
             >
               All Games
             </Link>
@@ -225,9 +219,10 @@ export default function Navbar() {
             Home
           </Link>
           <Link
-            href="/#games"
-            onClick={scrollToGames}
-            className="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 bg-[#2E4A30]/95 text-[#EFE3C8] border border-[#C9A04E]/40"
+            href="/all-games"
+            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
+              pathname === '/all-games' ? activeNavPill : 'bg-[#2E4A30]/95 text-[#EFE3C8] border border-[#C9A04E]/40'
+            }`}
           >
             All Games
           </Link>

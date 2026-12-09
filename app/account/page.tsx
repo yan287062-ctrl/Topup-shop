@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import Navbar from '../../components/Navbar';
-import BottomNav from '../../components/BottomNav';
 import CelestialBackground from '../../components/CelestialBackground';
 import CleanNavIcon from '../../components/CleanNavIcon';
 import { supabase } from '../../lib/supabase';
@@ -579,6 +577,7 @@ export default function AccountPage() {
     ? user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
     : '';
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Member';
+  const shortName = displayName.split(' ')[0];
   const initials = displayName.substring(0, 2).toUpperCase();
 
   const glassCard =
@@ -604,27 +603,99 @@ export default function AccountPage() {
     { id: 'settings', label: 'Settings', fallbackIcon: '⚙' },
   ];
 
+  // Clean Minimal Account Topbar (Logo on left, "< Back to Store" + User/Balance pill on right)
+  const renderAccountTopbar = () => (
+    <header className="sticky top-0 z-40 w-full bg-[#2E4A30]/95 border-b border-[#C9A04E]/40 shadow-[0_6px_20px_rgba(24,5,7,0.5)]">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="relative">
+            <svg
+              viewBox="0 0 36 28"
+              className="w-5 h-4 absolute -top-2 -left-1 z-20 -rotate-12 pointer-events-none"
+              fill="none"
+            >
+              <path d="M4 22C6 10 15 3 28 7C24 12 24 17 26 22H4Z" fill="#B5141B" />
+              <rect x="2" y="20" width="26" height="5.5" rx="2.75" fill="#EFE3C8" />
+              <circle cx="30" cy="8.5" r="3.6" fill="#EFE3C8" />
+            </svg>
+            <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#C9A04E] bg-[#5A1014] flex items-center justify-center">
+              <img
+                src="/painggyi-logo-clear.png"
+                alt="PG"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-[#EFE3C8] font-black text-xs">PG</span>';
+                }}
+              />
+            </div>
+          </div>
+          <span className="hidden sm:inline-block font-black text-xs tracking-wider uppercase text-[#EFE3C8]">
+            PAING GYI
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-3 sm:gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#EFE3C8]/85 hover:text-white transition-colors whitespace-nowrap"
+          >
+            <span className="text-sm leading-none">‹</span>
+            <span>Back to Store</span>
+          </Link>
+
+          {user && (
+            <button
+              type="button"
+              onClick={() => { setActiveTab('settings'); setSettingsSubTab('profile'); }}
+              className="inline-flex items-center gap-2 bg-[#1D301E]/90 hover:bg-[#5A1014]/85 border border-[#C9A04E]/45 rounded-full pl-1.5 pr-3 py-1 transition-colors"
+            >
+              <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-[#B5141B] to-[#C9A04E] flex items-center justify-center text-[#EFE3C8] font-black text-[10px] border border-[#EFE3C8]/75 shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  initials
+                )}
+              </div>
+              <span className="hidden sm:inline text-xs font-bold text-white max-w-[90px] truncate">
+                {shortName}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#5A1014] border border-[#C9A04E]/40 text-[10px] sm:text-[11px] font-black text-[#EFE3C8] whitespace-nowrap">
+                K {balance.toLocaleString()}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+
   if (loadingUser) {
     return (
       <main className="min-h-screen bg-[#191252] text-white relative overflow-x-hidden">
         <CelestialBackground />
         <div className="relative z-10">
-          <Navbar />
+          {renderAccountTopbar()}
           <div className="max-w-6xl mx-auto px-4 py-20 text-center text-[#C3A9E0] text-sm font-bold animate-pulse">
             Loading your account...
           </div>
         </div>
-        <BottomNav />
       </main>
     );
   }
 
   if (!user) {
     return (
-      <main className="min-h-screen bg-[#191252] text-white pb-28 relative overflow-x-hidden">
+      <main className="min-h-screen bg-[#191252] text-white pb-16 relative overflow-x-hidden">
         <CelestialBackground />
         <div className="relative z-10">
-          <Navbar />
+          {renderAccountTopbar()}
           <div className="max-w-md mx-auto px-4 mt-14">
             <div className={`p-8 text-center ${glassCard}`}>
               <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#221A5B] border border-[#C3A9E0]/40 flex items-center justify-center">
@@ -643,22 +714,21 @@ export default function AccountPage() {
             </div>
           </div>
         </div>
-        <BottomNav />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen pb-32 bg-[#191252] text-white relative overflow-x-hidden selection:bg-[#C3A9E0]/40">
+    <main className="min-h-screen pb-14 bg-[#191252] text-white relative overflow-x-hidden selection:bg-[#C3A9E0]/40">
       <CelestialBackground />
 
       <div className="relative z-10">
-        <Navbar />
+        {renderAccountTopbar()}
 
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2">
+        <div className="max-w-6xl mx-auto px-3 sm:px-5 mt-5">
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-4 lg:gap-6 items-start">
             {/* ==================== LEFT SIDEBAR ==================== */}
-            <aside className={`p-4 md:sticky md:top-24 ${glassCard}`}>
+            <aside className={`p-4 md:sticky md:top-20 ${glassCard}`}>
               <div className="flex items-center gap-3 pb-4 mb-4 border-b border-[#C3A9E0]/20">
                 <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#4C9AB2] to-[#C3A9E0] border-2 border-[#F5F0DC]/75 flex items-center justify-center text-[#191252] font-black text-sm shrink-0">
                   {avatarUrl ? (
@@ -1486,7 +1556,7 @@ export default function AccountPage() {
                             type="submit"
                             className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase ${primaryBtn}`}
                           >
-                            Save Profile
+                            Save Changes
                           </button>
                           <button
                             type="button"
@@ -1794,8 +1864,6 @@ export default function AccountPage() {
           </div>
         </div>
       )}
-
-      <BottomNav />
     </main>
   );
 }
