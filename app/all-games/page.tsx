@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import CelestialBackground from '../../components/CelestialBackground';
 import { supabase } from '../../lib/supabase';
+import { useLocale } from '../../components/LocaleProvider';
 
 interface GameCardItem {
   id: string;
@@ -107,6 +108,7 @@ function formatSlugTitle(slug: string): string {
 }
 
 export default function AllGamesPage() {
+  const { t, formatPrice } = useLocale();
   const [balance, setBalance] = useState<number>(0);
   const [activeCategory, setActiveCategory] = useState<'All' | 'Favorit' | 'Topup Games' | 'Gift Card & Voucher' | 'VPN'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -286,36 +288,33 @@ export default function AllGamesPage() {
         <Navbar />
 
         <div className="pg-ag-container pt-4 sm:pt-6">
-          {/* Editorial Title */}
           <div className="text-center mb-6">
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              All games,{' '}
+              {t('allGamesTitle1')}{' '}
               <span className="italic bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent">
-                one place.
+                {t('allGamesTitle2')}
               </span>
             </h1>
             <p className="text-[11px] sm:text-xs text-[#EFE3C8]/80 font-medium mt-2 max-w-md mx-auto">
-              Find your favorite title — top up directly from the browser without waiting.
+              {t('allGamesSub')}
             </p>
           </div>
 
-          {/* Balance Strip + Deposit Button */}
           <div className="bg-[#2E4A30]/92 border border-[#C9A04E]/45 rounded-2xl px-4 sm:px-5 py-3 mb-5 flex items-center justify-between gap-3 shadow-[0_10px_24px_rgba(24,5,7,0.45)]">
             <div className="flex items-center gap-2 text-xs sm:text-sm">
-              <span className="text-[#EFE3C8]/75 font-semibold">Balance</span>
+              <span className="text-[#EFE3C8]/75 font-semibold">{t('balanceLabel')}</span>
               <span className="font-black text-[#EFE3C8] text-sm sm:text-base">
-                K {balance.toLocaleString()}
+                {formatPrice(balance)}
               </span>
             </div>
             <Link
               href="/wallet"
               className="px-4 sm:px-5 py-2 rounded-full text-[11px] sm:text-xs font-black bg-[#B5141B] hover:bg-[#991117] text-white border border-[#EFE3C8]/45 transition-colors whitespace-nowrap"
             >
-              + Deposit
+              {t('depositBtn')}
             </Link>
           </div>
 
-          {/* Centered Search Box */}
           <div className="max-w-md mx-auto mb-5">
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C9A04E] text-sm pointer-events-none">
@@ -323,7 +322,7 @@ export default function AllGamesPage() {
               </span>
               <input
                 type="text"
-                placeholder="Search game, e.g. Mobile Legends"
+                placeholder={t('searchAllGamesPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-[#3A0C10]/90 border border-[#C9A04E]/45 rounded-full pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#EFE3C8] placeholder-[#EFE3C8]/55 focus:outline-none focus:border-[#EFE3C8]"
@@ -331,16 +330,15 @@ export default function AllGamesPage() {
             </div>
           </div>
 
-          {/* Centered Category Filter Pills */}
           <div className="flex justify-center mb-7">
             <div className="inline-flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-hide bg-[#2E4A30]/92 border border-[#C9A04E]/45 rounded-full p-1.5 shadow-[0_8px_20px_rgba(24,5,7,0.4)]">
               {(
                 [
-                  { id: 'All', label: `All (${games.length})`, icon: '⊞' },
-                  { id: 'Favorit', label: `Favorit (${favoriteIds.length})`, icon: '⭐' },
-                  { id: 'Topup Games', label: 'Topup Games', icon: '🎮' },
-                  { id: 'Gift Card & Voucher', label: 'Gift Card & Voucher', icon: '🎫' },
-                  { id: 'VPN', label: 'VPN', icon: '🛡️' },
+                  { id: 'All', label: `${t('catAll')} (${games.length})`, icon: '⊞' },
+                  { id: 'Favorit', label: `${t('catFavorit')} (${favoriteIds.length})`, icon: '⭐' },
+                  { id: 'Topup Games', label: t('catTopup'), icon: '🎮' },
+                  { id: 'Gift Card & Voucher', label: t('catVoucher'), icon: '🎫' },
+                  { id: 'VPN', label: t('catVpn'), icon: '🛡️' },
                 ] as const
               ).map((cat) => {
                 const isActive = activeCategory === cat.id;
@@ -363,16 +361,15 @@ export default function AllGamesPage() {
             </div>
           </div>
 
-          {/* Clean White Game Cards Grid */}
           {filteredGames.length === 0 ? (
             <div className="bg-[#5A1014]/90 border border-[#C9A04E]/35 rounded-3xl p-10 text-center">
-              <p className="text-sm font-bold text-[#EFE3C8] mb-3">ရှာဖွေနေသော ဂိမ်းမတွေ့ပါ</p>
+              <p className="text-sm font-bold text-[#EFE3C8] mb-3">{t('emptySearch')}</p>
               <button
                 type="button"
                 onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
                 className="px-5 py-2 rounded-full text-xs font-black bg-[#B5141B] text-white border border-[#EFE3C8]/45"
               >
-                Show All Games
+                {t('showAllGames')}
               </button>
             </div>
           ) : (
@@ -388,7 +385,6 @@ export default function AllGamesPage() {
                     <button
                       type="button"
                       onClick={(e) => toggleFavorite(e, game.id)}
-                      title={isFav ? 'Remove from Favorit' : 'Add to Favorit'}
                       className={`pg-card-fav absolute z-20 rounded-full border flex items-center justify-center transition-colors duration-150 shadow-sm ${
                         isFav
                           ? 'bg-[#B5141B] border-[#EFE3C8]/80 text-[#FDE047]'
@@ -433,14 +429,14 @@ export default function AllGamesPage() {
                       <div className="pg-card-price-row flex items-center justify-between gap-1">
                         {game.minPrice ? (
                           <span className="pg-card-price text-[#9CA3AF] font-medium truncate">
-                            <span className="pg-price-from">from </span>
+                            <span className="pg-price-from">{t('fromLabel')} </span>
                             <strong className="text-[#1F2937] font-extrabold">
-                              K {game.minPrice.toLocaleString()}
+                              {formatPrice(game.minPrice)}
                             </strong>
                           </span>
                         ) : (
                           <span className="pg-card-price text-[#6B7280] font-semibold truncate">
-                            Details
+                            {t('detailsLabel')}
                           </span>
                         )}
 

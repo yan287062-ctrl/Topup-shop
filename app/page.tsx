@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import CelestialBackground from '../components/CelestialBackground';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
+import { useLocale } from '../components/LocaleProvider';
 
 interface GameCardItem {
   id: string;
@@ -17,7 +18,6 @@ interface GameCardItem {
 }
 
 const BASE_GAMES: GameCardItem[] = [
-  // --- 🎮 Topup Games ---
   { id: 'mobile-legends', name: 'Mobile Legend', sub: 'Myanmar (Global)', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_global', minPrice: 3461 },
   { id: 'mobile-legends-br', name: 'Mobile Legend', sub: 'Brazil', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_brazil', minPrice: 3500 },
   { id: 'mobile-legends-ph', name: 'Mobile Legend', sub: 'Philippines', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_philippines', minPrice: 900 },
@@ -30,8 +30,6 @@ const BASE_GAMES: GameCardItem[] = [
   { id: 'eafc-my', name: 'EAFC Mobile', sub: 'MY Server', img: '/eafc.jpg', category: 'Topup Games', dbCat: 'eafc_mobile_my', minPrice: 2100 },
   { id: 'genshin-auto', name: 'Genshin Impact', sub: 'Auto Via Login', img: '/genshin.jpg', category: 'Topup Games', dbCat: 'genshin_impact_login', minPrice: 3600 },
   { id: 'genshin-global', name: 'Genshin Impact', sub: 'Global', img: '/genshin.jpg', category: 'Topup Games', dbCat: 'genshin_impact_global', minPrice: 4500 },
-
-  // --- 🎫 Gift Card & Voucher ---
   { id: 'telegram', name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', category: 'Gift Card & Voucher', dbCat: 'telegram', minPrice: 3552 },
   { id: 'smile-coin', name: 'Smile coin', sub: 'Game Currency', img: '/smile_coin.png', category: 'Gift Card & Voucher', dbCat: 'smileCoin', minPrice: 24400 },
   { id: 'spotify', name: 'Spotify', sub: 'Premium', img: '/Spotify.jpg', category: 'Gift Card & Voucher', dbCat: 'spotify', minPrice: 8500 },
@@ -43,8 +41,6 @@ const BASE_GAMES: GameCardItem[] = [
   { id: 'roblox-global', name: 'Roblox', sub: 'Global', img: '/roblox-global.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_global', minPrice: 4000 },
   { id: 'robux-us', name: 'Roblox Robux', sub: 'US Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_robux_us', minPrice: 4000 },
   { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },
-
-  // --- 🛡️ VPN ---
   { id: 'jump-jump-vpn', name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', category: 'VPN', dbCat: 'jumpjump', minPrice: 10000 },
   { id: 'express-vpn', name: 'Express VPN', sub: 'VPN Subscription', img: '/Express Vpn.jpg', category: 'VPN', dbCat: 'expressvpn', minPrice: 2000 },
 ];
@@ -70,11 +66,8 @@ function mapGroupToCategory(slug: string, adminGroup?: string): 'Topup Games' | 
   if (adminGroup === 'game') return 'Topup Games';
   if (adminGroup === 'voucher') return 'Gift Card & Voucher';
   if (adminGroup === 'vpn') return 'VPN';
-
   const s = slug.toLowerCase();
-  if (s.includes('vpn') || s.includes('express') || s.includes('jumpjump') || s.includes('nord') || s.includes('surfshark')) {
-    return 'VPN';
-  }
+  if (s.includes('vpn') || s.includes('express') || s.includes('jumpjump') || s.includes('nord') || s.includes('surfshark')) return 'VPN';
   if (
     s.includes('gift') || s.includes('voucher') || s.includes('card') ||
     s.includes('itunes') || s.includes('app_store') || s.includes('google_play') ||
@@ -111,14 +104,13 @@ function guessGameImage(slug: string): string {
 }
 
 function formatSlugTitle(slug: string): string {
-  return slug
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return slug.replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 const PAGE_BATCH = 30;
 
 export default function Home() {
+  const { t, formatPrice } = useLocale();
   const totalUsers = '500+';
   const successOrders = '1,200+';
   const avgDeliveryTime = '5s';
@@ -150,9 +142,7 @@ export default function Home() {
     setFavoriteIds((prev) => {
       const exists = prev.includes(gameId);
       const next = exists ? prev.filter((id) => id !== gameId) : [...prev, gameId];
-      try {
-        localStorage.setItem('painggyi_favorites', JSON.stringify(next));
-      } catch {}
+      try { localStorage.setItem('painggyi_favorites', JSON.stringify(next)); } catch {}
       return next;
     });
   };
@@ -166,9 +156,7 @@ export default function Home() {
         let groupMap: Record<string, string> = {};
         const groupRow = data.find((r: any) => r.id === '__group_config__');
         if (groupRow?.bonus) {
-          try {
-            groupMap = JSON.parse(String(groupRow.bonus));
-          } catch {}
+          try { groupMap = JSON.parse(String(groupRow.bonus)); } catch {}
         }
 
         const uniqueCats = new Set<string>();
@@ -178,7 +166,6 @@ export default function Home() {
           const cat = String(row.category || '').trim();
           if (!cat || cat === '__system__') return;
           uniqueCats.add(cat);
-
           const p = Number(row.price);
           const key = cat.toLowerCase();
           if (p > 0 && (!minPriceByCat[key] || p < minPriceByCat[key])) {
@@ -192,12 +179,7 @@ export default function Home() {
           const mappedCategory = g.dbCat && groupMap[g.dbCat]
             ? mapGroupToCategory(g.dbCat, groupMap[g.dbCat])
             : g.category;
-
-          return {
-            ...g,
-            category: mappedCategory,
-            minPrice: dbMin ?? g.minPrice,
-          };
+          return { ...g, category: mappedCategory, minPrice: dbMin ?? g.minPrice };
         });
 
         const extraGames: GameCardItem[] = [];
@@ -216,9 +198,7 @@ export default function Home() {
 
         const fullList = [...updatedBase, ...extraGames];
         setGames(fullList);
-        try {
-          sessionStorage.setItem('painggyi_catalog_v2', JSON.stringify(fullList));
-        } catch {}
+        try { sessionStorage.setItem('painggyi_catalog_v2', JSON.stringify(fullList)); } catch {}
       } catch (err) {
         console.error('Catalog fetch error:', err);
       }
@@ -235,9 +215,7 @@ export default function Home() {
           : activeCategory === 'Favorit'
           ? favoriteIds.includes(game.id)
           : game.category === activeCategory;
-
       if (!matchesCat) return false;
-
       const q = searchQuery.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -253,6 +231,17 @@ export default function Home() {
     return filteredGames.slice(0, visibleLimit);
   }, [filteredGames, visibleLimit, searchQuery, activeCategory]);
 
+  const sectionHeading =
+    activeCategory === 'Favorit'
+      ? `⭐ ${t('sectionFavorites')}`
+      : activeCategory === 'All'
+      ? t('sectionAvailable')
+      : activeCategory === 'Topup Games'
+      ? t('catTopup')
+      : activeCategory === 'Gift Card & Voucher'
+      ? t('catVoucher')
+      : t('catVpn');
+
   const glassCard =
     'bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
   const glassSubCard =
@@ -267,7 +256,6 @@ export default function Home() {
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
       <style>{`
-        /* Phone (< 480px): 3-Col Clean White Cards */
         .pg-mag-container {
           width: 100%;
           max-width: 1120px;
@@ -291,7 +279,6 @@ export default function Home() {
         .pg-card-arrow { width: 20px; height: 20px; }
         .pg-card-fav { width: 22px; height: 22px; top: 6px; right: 6px; font-size: 10px; }
 
-        /* Tablet (>= 480px) */
         @media (min-width: 480px) {
           .pg-mag-container { padding-left: 16px; padding-right: 16px; }
           .pg-mag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -305,8 +292,6 @@ export default function Home() {
           .pg-card-arrow { width: 24px; height: 24px; }
           .pg-card-fav { width: 26px; height: 26px; top: 8px; right: 8px; font-size: 12px; }
         }
-
-        /* Laptop (>= 768px) */
         @media (min-width: 768px) {
           .pg-mag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
           .pg-card-radius { border-radius: 20px; }
@@ -315,8 +300,6 @@ export default function Home() {
           .pg-card-sub { font-size: 11px; }
           .pg-card-arrow { width: 26px; height: 26px; }
         }
-
-        /* Desktop (>= 1024px) */
         @media (min-width: 1024px) {
           .pg-mag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
           .pg-card-body { padding: 13px 14px 14px; }
@@ -329,7 +312,7 @@ export default function Home() {
       <div className="relative z-10">
         <Navbar />
 
-        {/* ==================== Category Filter Bar ==================== */}
+        {/* Category Filter Bar */}
         <div className="pg-mag-container mb-5 mt-2">
           <div className={`flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide p-2 sm:p-2.5 rounded-2xl ${glassCard}`}>
             <button
@@ -338,7 +321,7 @@ export default function Home() {
                 activeCategory === 'All' ? activeTabBtn : inactiveTabBtn
               }`}
             >
-              <span>✨</span> All ({games.length})
+              <span>✨</span> {t('catAll')} ({games.length})
             </button>
 
             <button
@@ -347,7 +330,7 @@ export default function Home() {
                 activeCategory === 'Favorit' ? activeTabBtn : inactiveTabBtn
               }`}
             >
-              <span>⭐</span> Favorit ({favoriteIds.length})
+              <span>⭐</span> {t('catFavorit')} ({favoriteIds.length})
             </button>
 
             <button
@@ -356,7 +339,7 @@ export default function Home() {
                 activeCategory === 'Topup Games' ? activeTabBtn : inactiveTabBtn
               }`}
             >
-              <span>🎮</span> Topup Games
+              <span>🎮</span> {t('catTopup')}
             </button>
 
             <button
@@ -365,7 +348,7 @@ export default function Home() {
                 activeCategory === 'Gift Card & Voucher' ? activeTabBtn : inactiveTabBtn
               }`}
             >
-              <span>🎫</span> Gift Card &amp; Voucher
+              <span>🎫</span> {t('catVoucher')}
             </button>
 
             <button
@@ -374,47 +357,41 @@ export default function Home() {
                 activeCategory === 'VPN' ? activeTabBtn : inactiveTabBtn
               }`}
             >
-              <span>🛡️</span> VPN
+              <span>🛡️</span> {t('catVpn')}
             </button>
           </div>
         </div>
 
-        {/* ==================== Section Header + Search ==================== */}
+        {/* Section Header + Search */}
         <div id="games" className="pg-mag-container mb-3.5 scroll-mt-24 flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#2C246E]/85 border border-[#C3A9E0]/30 self-start">
             <span className="w-2 h-2 rounded-full bg-[#C9A04E]" />
             <h2 className="text-[#F5F0DC] text-[11px] sm:text-sm font-black tracking-wide uppercase">
-              {activeCategory === 'Favorit'
-                ? '⭐ နှစ်သက်ရာ ဂိမ်းများ (Favorites)'
-                : activeCategory === 'All'
-                ? 'ရရှိနိုင်သော ဂိမ်းနှင့် ဝန်ဆောင်မှုများ'
-                : activeCategory}
+              {sectionHeading}
             </h2>
           </div>
 
           <input
             type="text"
-            placeholder="🔍 Search game or service..."
+            placeholder={`🔍 ${t('searchPlaceholder')}`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-[#C3A9E0]/55 focus:outline-none focus:border-[#C9A04E] w-full min-[480px]:w-56 min-[768px]:w-64"
           />
         </div>
 
-        {/* ==================== Games Grid (White Cards) ==================== */}
+        {/* Games Grid (White Cards) */}
         {displayedGames.length === 0 ? (
           <div className="pg-mag-container">
             <div className={`p-10 text-center ${glassSubCard}`}>
               <p className="text-sm font-bold text-[#F5F0DC] mb-2">
-                {activeCategory === 'Favorit'
-                  ? 'Favorit မှတ်ထားသော ဂိမ်းမရှိသေးပါ (ကတ်ပေါ်ရှိ ★ ကြယ်ကိုနှိပ်ပြီး ထည့်နိုင်ပါသည်)'
-                  : 'ရှာဖွေနေသော ဂိမ်းမတွေ့ပါ'}
+                {activeCategory === 'Favorit' ? t('emptyFav') : t('emptySearch')}
               </p>
               <button
                 onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
                 className="mt-3 px-5 py-2 rounded-full text-xs font-black bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-white"
               >
-                Show All Games
+                {t('showAllGames')}
               </button>
             </div>
           </div>
@@ -433,7 +410,6 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={(e) => toggleFavorite(e, game.id)}
-                        title={isFav ? 'Remove from Favorit' : 'Add to Favorit'}
                         className={`pg-card-fav absolute z-20 rounded-full border flex items-center justify-center transition-colors duration-150 shadow-sm ${
                           isFav
                             ? 'bg-[#B5141B] border-[#EFE3C8]/80 text-[#FDE047]'
@@ -478,14 +454,14 @@ export default function Home() {
                         <div className="pg-card-price-row flex items-center justify-between gap-1">
                           {game.minPrice ? (
                             <span className="pg-card-price text-[#9CA3AF] font-medium truncate">
-                              <span className="pg-price-from">from </span>
+                              <span className="pg-price-from">{t('fromLabel')} </span>
                               <strong className="text-[#1F2937] font-extrabold">
-                                K {game.minPrice.toLocaleString()}
+                                {formatPrice(game.minPrice)}
                               </strong>
                             </span>
                           ) : (
                             <span className="pg-card-price text-[#6B7280] font-semibold truncate">
-                              Details
+                              {t('detailsLabel')}
                             </span>
                           )}
 
@@ -508,127 +484,127 @@ export default function Home() {
                   onClick={() => setVisibleLimit((prev) => prev + PAGE_BATCH)}
                   className="px-7 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-[#2C246E]/90 hover:opacity-95 text-[#F5F0DC] border border-[#C3A9E0]/45 transition-opacity duration-150"
                 >
-                  Load More ({filteredGames.length - displayedGames.length} more) ↓
+                  {t('loadMore')} ({filteredGames.length - displayedGames.length} {t('moreSuffix')}) ↓
                 </button>
               </div>
             )}
           </>
         )}
 
-        {/* ==================== 1. How it Works ==================== */}
+        {/* 1. How it Works */}
         <div className="pg-mag-container mt-20">
           <h2 className="text-2xl sm:text-3xl font-black text-white mb-2 uppercase tracking-tight">
-            Fully Automated.{' '}
+            {t('howTitle1')}{' '}
             <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
-              Instant Delivery.
+              {t('howTitle2')}
             </span>
           </h2>
           <p className="text-[#C3A9E0]/80 text-xs sm:text-sm mb-8 font-medium max-w-2xl">
-            Powered by our advanced auto-bot system. No waiting time, top up directly and get your diamonds in seconds.
+            {t('howSub')}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassIridescentCard}`}>
               <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">01</div>
-              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Select Your Game</h3>
-              <p className="text-white/80 text-xs relative z-10 leading-relaxed">Choose Mobile Legends, PUBG, or any other supported game. Select the diamond package you need.</p>
+              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">{t('step1Title')}</h3>
+              <p className="text-white/80 text-xs relative z-10 leading-relaxed">{t('step1Desc')}</p>
             </div>
 
             <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassCard}`}>
               <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">02</div>
-              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Enter Game ID</h3>
-              <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">Carefully input your User ID &amp; Zone ID. Our system will automatically verify your account before processing.</p>
+              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">{t('step2Title')}</h3>
+              <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">{t('step2Desc')}</p>
             </div>
 
             <div className={`p-8 relative overflow-hidden transition-transform duration-150 hover:-translate-y-1 ${glassCard}`}>
               <div className="text-6xl font-black text-white/10 absolute top-4 right-5 italic select-none">03</div>
-              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">Auto Processing</h3>
-              <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">Once you confirm the payment from your wallet, our bot completes the order in less than 5 seconds.</p>
+              <h3 className="text-lg font-black text-[#F5F0DC] mb-3 relative z-10 uppercase tracking-wide">{t('step3Title')}</h3>
+              <p className="text-[#C3A9E0]/85 text-xs relative z-10 leading-relaxed">{t('step3Desc')}</p>
             </div>
           </div>
         </div>
 
-        {/* ==================== 2. Statistics ==================== */}
+        {/* 2. Statistics */}
         <div className="pg-mag-container mt-20 flex flex-col md:flex-row gap-10 items-center">
           <div className="w-full md:w-2/5">
             <h2 className="text-3xl sm:text-4xl font-black text-white mb-4 leading-tight uppercase tracking-tight">
-              Trust the <br />
+              {t('trustTitle1')} <br />
               <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
-                System.
+                {t('trustTitle2')}
               </span>
             </h2>
             <p className="text-[#C3A9E0]/80 text-sm font-medium leading-relaxed">
-              We provide a secure, fast, and automated gaming top-up experience. Thousands of gamers trust Paing Gyi Shop for their daily needs.
+              {t('trustSub')}
             </p>
             <Link href="/all-games">
               <button className="mt-6 bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white text-sm font-black py-3.5 px-8 rounded-full border border-[#C3A9E0]/55 transition-transform duration-150 hover:-translate-y-0.5 uppercase tracking-wider">
-                Top up now
+                {t('topUpNow')}
               </button>
             </Link>
           </div>
 
           <div className={`w-full md:w-3/5 grid grid-cols-2 gap-4 p-4 ${glassCard}`}>
             <div className={`p-6 sm:p-8 ${glassSubCard}`}>
-              <p className="text-[#8ee3fc] text-[10px] font-bold uppercase tracking-wider mb-2">Active Users</p>
+              <p className="text-[#8ee3fc] text-[10px] font-bold uppercase tracking-wider mb-2">{t('statUsers')}</p>
               <h4 className="text-3xl sm:text-4xl font-black text-white">{totalUsers}</h4>
             </div>
             <div className={`p-6 sm:p-8 ${glassSubCard}`}>
-              <p className="text-[#C3A9E0] text-[10px] font-bold uppercase tracking-wider mb-2">Supported Products</p>
+              <p className="text-[#C3A9E0] text-[10px] font-bold uppercase tracking-wider mb-2">{t('statProducts')}</p>
               <h4 className="text-3xl sm:text-4xl font-black text-white">{games.length}+</h4>
             </div>
             <div className={`p-6 sm:p-8 ${glassSubCard}`}>
-              <p className="text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2">Successful Orders</p>
+              <p className="text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2">{t('statOrders')}</p>
               <h4 className="text-3xl sm:text-4xl font-black text-white">{successOrders}</h4>
             </div>
             <div className={`p-6 sm:p-8 ${glassSubCard}`}>
-              <p className="text-[#F5F0DC] text-[10px] font-bold uppercase tracking-wider mb-2">Avg. Delivery Time</p>
+              <p className="text-[#F5F0DC] text-[10px] font-bold uppercase tracking-wider mb-2">{t('statDelivery')}</p>
               <h4 className="text-3xl sm:text-4xl font-black text-white">{avgDeliveryTime}</h4>
             </div>
           </div>
         </div>
 
-        {/* ==================== 3. FAQ Section ==================== */}
+        {/* 3. FAQ Section */}
         <div className="max-w-3xl mx-auto px-4 mt-24">
           <h2 className="text-2xl sm:text-3xl font-black text-white text-center mb-10 uppercase tracking-tight">
-            Things users{' '}
+            {t('faqTitle1')}{' '}
             <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
-              ask often.
+              {t('faqTitle2')}
             </span>
           </h2>
           <div className="space-y-4">
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
-                ငွေမဖြည့်ဘဲ တိုက်ရိုက်ဝယ်လို့ရနိုင်လား?
+                {t('faq1Q')}
                 <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
-                ရပါတယ်။ KPay, Wave Money တို့ဖြင့် ငွေလွှဲပြေစာ (Screenshot) တင်ပြီး တိုက်ရိုက် ဝယ်ယူနိုင်ပါတယ်။ အက်မင်မှ စစ်ဆေးပြီး မိနစ်ပိုင်းအတွင်း စိန်ရောက်ရှိပါမည်။
+                {t('faq1A')}
               </div>
             </details>
 
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
-                Wallet ငွေဖြည့်ချင်ရင် ဘယ်အချိန်ကနေ ဘယ်အချိန်အတွင်း ဖြည့်လို့ရလဲ
+                {t('faq2Q')}
                 <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
-                Website မှတဆင့် 24 နာရီ အချိန်မရွေး ငွေဖြည့်သွင်းနိုင်ပါတယ်။ Wallet ထဲတွင် ငွေရှိပါက Auto Bot မှ စိန်ကို ချက်ချင်း (Auto) လွှဲပေးသွားမည် ဖြစ်ပါသည်။
+                {t('faq2A')}
               </div>
             </details>
 
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
-                Owner ကိုဘယ်လိုဆက်သွယ်ရမလဲ
+                {t('faq3Q')}
                 <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
-                အခက်အခဲ တစ်စုံတစ်ရာ ရှိပါက Telegram Bot သို့မဟုတ် Page Messenger မှတဆင့် အချိန်မရွေး ဆက်သွယ် မေးမြန်းနိုင်ပါသည်။
+                {t('faq3A')}
               </div>
             </details>
           </div>
         </div>
 
-        {/* ==================== 4. Footer ==================== */}
+        {/* 4. Footer */}
         <footer className={`pg-mag-container mt-24 pt-12 pb-28 md:pb-12 rounded-b-none ${glassCard}`}>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12 px-6">
             <div className="col-span-1 md:col-span-1">
@@ -639,22 +615,22 @@ export default function Home() {
                 </span>
               </h3>
               <p className="text-[#C3A9E0]/75 font-medium text-xs leading-relaxed mb-4">
-                Fast, reliable, and automated gaming top-ups. Buy premium subscriptions and get instant delivery 24/7 with our Auto-bot.
+                {t('footerDesc')}
               </p>
             </div>
 
             <div>
-              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Navigation</h4>
+              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerNav')}</h4>
               <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
-                <li><Link href="/" className="hover:text-[#EFE3C8]">Home</Link></li>
-                <li><Link href="/all-games" className="hover:text-[#EFE3C8]">All Games</Link></li>
-                <li><Link href="/account" className="hover:text-[#EFE3C8]">My Account</Link></li>
-                <li><Link href="/history" className="hover:text-[#EFE3C8]">Track Order</Link></li>
+                <li><Link href="/" className="hover:text-[#EFE3C8]">{t('navHome')}</Link></li>
+                <li><Link href="/all-games" className="hover:text-[#EFE3C8]">{t('navAllGames')}</Link></li>
+                <li><Link href="/account" className="hover:text-[#EFE3C8]">{t('myAccount')}</Link></li>
+                <li><Link href="/history" className="hover:text-[#EFE3C8]">{t('navTrackOrder')}</Link></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Help</h4>
+              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerHelp')}</h4>
               <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
                 <li><Link href="#" className="hover:text-[#EFE3C8]">Telegram Support</Link></li>
                 <li><Link href="#" className="hover:text-[#EFE3C8]">Facebook Page</Link></li>
@@ -663,7 +639,7 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">Payment Methods</h4>
+              <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerPay')}</h4>
               <div className="flex flex-wrap gap-2">
                 <span className="bg-[#5A1014] border border-[#C9A04E]/40 text-xs text-[#EFE3C8] px-3 py-1.5 rounded-xl font-bold tracking-wide">KBZ Pay</span>
                 <span className="bg-[#5A1014] border border-[#C9A04E]/40 text-xs text-[#EFE3C8] px-3 py-1.5 rounded-xl font-bold tracking-wide">Wave Pay</span>
@@ -671,13 +647,13 @@ export default function Home() {
               </div>
               <p className="text-[#C3A9E0]/70 font-semibold text-[10px] mt-4 flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5 text-[#C9A04E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                Encrypted secure transactions
+                {t('footerEncrypted')}
               </p>
             </div>
           </div>
 
           <div className="text-center text-[#C3A9E0]/55 font-semibold text-[10px] pb-6 border-t border-[#C3A9E0]/15 pt-6">
-            © 2026 Paing Gyi Game Store. All rights reserved.
+            {t('footerRights')}
           </div>
         </footer>
       </div>

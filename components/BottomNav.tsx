@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import CleanNavIcon from './CleanNavIcon';
+import { useLocale } from './LocaleProvider';
 
 export default function BottomNav() {
+  const { t } = useLocale();
   const pathname = usePathname() || '/';
 
   const getRouteIndex = (path: string) => {
@@ -23,17 +25,16 @@ export default function BottomNav() {
     setActiveIndex(getRouteIndex(pathname));
   }, [pathname]);
 
-  // Hide floating BottomNav completely on /account page
   if (pathname.startsWith('/account')) {
     return null;
   }
 
   const navItems = [
-    { label: 'Home', href: '/', baseName: 'nav-home', sizeClass: 'w-[25px] h-[25px]' },
-    { label: 'History', href: '/history', baseName: 'nav-history', sizeClass: 'w-[25px] h-[25px]' },
-    { label: 'Wallet', href: '/wallet', baseName: 'nav-wallet', sizeClass: 'w-[28px] h-[28px]' },
-    { label: 'Inbox', href: '/inbox', baseName: 'nav-inbox', sizeClass: 'w-[26px] h-[26px]' },
-    { label: 'Account', href: '/account', baseName: 'nav-account', sizeClass: 'w-[28px] h-[28px]' },
+    { label: t('bottomHome'), href: '/', baseName: 'nav-home', sizeClass: 'w-[25px] h-[25px]' },
+    { label: t('bottomHistory'), href: '/history', baseName: 'nav-history', sizeClass: 'w-[25px] h-[25px]' },
+    { label: t('bottomWallet'), href: '/wallet', baseName: 'nav-wallet', sizeClass: 'w-[28px] h-[28px]' },
+    { label: t('bottomInbox'), href: '/inbox', baseName: 'nav-inbox', sizeClass: 'w-[26px] h-[26px]' },
+    { label: t('bottomAccount'), href: '/account', baseName: 'nav-account', sizeClass: 'w-[28px] h-[28px]' },
   ];
 
   return (
@@ -57,7 +58,7 @@ export default function BottomNav() {
             const isActive = activeIndex === idx;
             return (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 onClick={() => setActiveIndex(idx)}
                 className="relative z-10 flex flex-col items-center justify-center gap-1 h-full select-none active:scale-95 transition-transform duration-150"
@@ -72,7 +73,7 @@ export default function BottomNav() {
                   />
                 </div>
                 <span
-                  className={`text-[11px] font-bold tracking-tight leading-none transition-colors duration-200 ${
+                  className={`text-[10px] sm:text-[11px] font-bold tracking-tight leading-none transition-colors duration-200 truncate max-w-full px-0.5 ${
                     isActive ? 'text-[#EFE3C8]' : 'text-[#EFE3C8]/75'
                   }`}
                 >

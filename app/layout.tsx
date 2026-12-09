@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import BottomNav from "../components/BottomNav";
-import ChatWidget from "../components/ChatWidget";
-
-const inter = Inter({ subsets: ["latin"] });
+import type { Metadata } from 'next';
+import './globals.css';
+import BottomNav from '../components/BottomNav';
+import ChatWidget from '../components/ChatWidget';
+import { LocaleProvider } from '../components/LocaleProvider';
 
 export const metadata: Metadata = {
-  title: "Paing Gyi Shop",
-  description: "Game Topup and Services",
+  title: 'Paing Gyi Shop',
+  description: 'Fast, reliable, and automated 24/7 gaming top-up store.',
 };
 
 export default function RootLayout({
@@ -18,10 +16,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        {children}
-        <BottomNav />
-        <ChatWidget />
+      <body className="antialiased bg-[#2B090C] text-[#EFE3C8]">
+        <LocaleProvider>
+          {children}
+          <ChatWidget />
+          <BottomNav />
+        </LocaleProvider>
       </body>
     </html>
   );
