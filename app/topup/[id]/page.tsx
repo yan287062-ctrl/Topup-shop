@@ -44,6 +44,39 @@ function guessInputType(slug: string): string {
   return 'dynamic_game';
 }
 
+function escapeHtml(text: unknown): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getYangonTimestamp(): string {
+  try {
+    return new Date().toLocaleString('en-GB', {
+      timeZone: 'Asia/Yangon',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return new Date().toISOString();
+  }
+}
+
+async function safeParseResponse(res: Response) {
+  const rawText = await res.text();
+  let json: any = null;
+  try {
+    json = JSON.parse(rawText);
+  } catch {}
+  return { rawText, json };
+}
+
 export default function TopupPage() {
   const params = useParams();
   const rawId = decodeURIComponent((params?.id as string) || '');
@@ -242,7 +275,7 @@ export default function TopupPage() {
     'magic-chess': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
     'mcgg': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
     'pubg-uc': { name: 'PUBG UC', sub: 'Global', img: '/pubg.png', packages: pubgPackages, inputType: 'pubg', dbCat: 'pubg_mobile_manual', fzrCat: 'pubg_mobile' },
-    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: ucPackPackages, inputType: 'pubg', dbCat: 'ucPack', fzrCat: 'pubg_mobile' },
+    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: ucPackPackages, inputType: 'pubg', dbCat: 'ucPack' },
     'heartopia': { name: 'Heartopia', sub: 'Game Topup', img: '/heartopia.png', packages: heartopiaPackages, inputType: 'heartopia', dbCat: 'heartopia', fzrCat: 'heartopia' },
 
     'eafc-id': { name: 'EAFC Mobile (ID)', sub: 'ID Server', img: '/eafc.jpg', packages: eafcIdPackages, inputType: 'eafc', dbCat: 'eafc_mobile_id', fzrCat: 'eafc_mobile_id' },
@@ -287,6 +320,8 @@ export default function TopupPage() {
     id.includes('telegram') ||
     String(game?.dbCat || '').toLowerCase() === 'telegram';
 
+  const isManualOnlyGame = ['spotify', 'jump-jump-vpn', 'express-vpn', 'uc-pack'].includes(id);
+
   const [displayPackages, setDisplayPackages] = useState<any[]>(game ? game.packages : []);
 
   useEffect(() => {
@@ -330,7 +365,7 @@ export default function TopupPage() {
         }
 
         const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.dbCat)}`);
-        const liveJson = await liveRes.json();
+        const { json: liveJson } = await safeParseResponse(liveRes);
         if (liveRes.ok && liveJson?.ok && Array.isArray(liveJson.packages) && liveJson.packages.length > 0) {
           setDisplayPackages(liveJson.packages);
         } else {
@@ -391,7 +426,6 @@ export default function TopupPage() {
       ? paymentMethods.filter((pm) => pm.id === 'wallet')
       : paymentMethods;
 
-  // ⚡ Lightweight GPU-Composited Glass Surfaces (Zero Lag on Android) ⚡
   const glassCard =
     'bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
   const glassSubCard =
@@ -450,7 +484,76 @@ export default function TopupPage() {
     setIsUploading(true);
     setAutoTopupNote('');
 
+    const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
+    const CHAT_ID = '1934339791';
+
+    const sendTelegramText = async (htmlText: string) => {
+      try {
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: htmlText,
+            parse_mode: 'HTML',
+          }),
+        });
+      } catch (e) {
+        console.error('Telegram Bot Notify Error:', e);
+      }
+    };
+
+    const buildReceiptHtml = (opts: {
+      orderId: string | number;
+      providerRef?: string;
+      account: string;
+      extraLine?: string;
+    }) =>
+      `🧾 <b>TRANSACTION RECEIPT (AUTO SUCCESS)</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `🆔 <b>Order ID :</b> <code>#${escapeHtml(opts.orderId)}</code>\n` +
+      (opts.providerRef ? `🔗 <b>API Ref ID :</b> <code>${escapeHtml(opts.providerRef)}</code>\n` : '') +
+      `🎮 <b>Product :</b> ${escapeHtml(game.name)}\n` +
+      `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)}\n` +
+      `👤 <b>Account :</b> <code>${escapeHtml(opts.account)}</code>\n` +
+      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
+      `💳 <b>Payment :</b> Website Wallet (Auto)\n` +
+      `📧 <b>Customer :</b> ${escapeHtml(userEmail || 'Guest')}\n` +
+      (opts.extraLine ? `${opts.extraLine}\n` : '') +
+      `🕒 <b>Time :</b> ${escapeHtml(getYangonTimestamp())}\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `✅ <b>Status : COMPLETED (Auto Delivered)</b>`;
+
+    const buildErrorHtml = (opts: {
+      orderId?: string | number | null;
+      endpoint: string;
+      httpStatus: number;
+      errorCode?: string;
+      errorDetail: string;
+      account: string;
+      refunded: boolean;
+    }) =>
+      `🚨 <b>AUTO TOP-UP ERROR ALERT</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      (opts.orderId ? `🆔 <b>Order ID :</b> <code>#${escapeHtml(opts.orderId)}</code>\n` : '') +
+      `🎮 <b>Product :</b> ${escapeHtml(game.name)}\n` +
+      `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)} (<code>${escapeHtml(selectedPkg.id)}</code>)\n` +
+      `👤 <b>Account :</b> <code>${escapeHtml(opts.account)}</code>\n` +
+      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
+      `📧 <b>Customer :</b> ${escapeHtml(userEmail || 'Guest')}\n` +
+      `🌐 <b>Endpoint :</b> <code>${escapeHtml(opts.endpoint)}</code>\n` +
+      `📡 <b>HTTP Status :</b> <code>${opts.httpStatus}</code>\n` +
+      (opts.errorCode ? `🏷️ <b>Error Code :</b> <code>${escapeHtml(opts.errorCode)}</code>\n` : '') +
+      `❌ <b>Error Detail :</b>\n<code>${escapeHtml(opts.errorDetail)}</code>\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      (opts.refunded
+        ? `♻️ <b>Wallet Action :</b> Auto Refunded to customer`
+        : `⚠️ <b>Wallet Action :</b> Please check balance manually`);
+
     try {
+      const targetAcc = getTargetAccountText();
+
+      // ==================== 1. SMILE COIN AUTO CODE ====================
       if (id === 'smile-coin') {
         if (paymentMethod !== 'wallet') {
           alert('Smile Coin Auto-Code ဝယ်ယူရန် Wallet ကို ရွေးချယ်ပေးပါ။');
@@ -477,26 +580,48 @@ export default function TopupPage() {
           }),
         });
 
-        const autoData = await autoRes.json();
-        if (!autoRes.ok || !autoData.ok) {
-          alert(autoData.error || 'Code ထုတ်ယူရာတွင် အမှားဖြစ်နေပါသည်');
+        const { rawText, json: autoData } = await safeParseResponse(autoRes);
+        if (!autoRes.ok || !autoData?.ok) {
+          const errDetail =
+            autoData?.error ||
+            (rawText.trim().startsWith('<')
+              ? `HTTP ${autoRes.status} (API Route Not Found / HTML Response)`
+              : rawText.slice(0, 300)) ||
+            'Code ထုတ်ယူရာတွင် အမှားဖြစ်နေပါသည်';
+
+          await sendTelegramText(
+            buildErrorHtml({
+              endpoint: '/api/jcplay/order',
+              httpStatus: autoRes.status,
+              errorCode: autoData?.code,
+              errorDetail: errDetail,
+              account: targetAcc,
+              refunded: Boolean(autoData?.refunded),
+            })
+          );
+
+          alert('❌ Smile Coin Auto Error: ' + errDetail);
           setIsUploading(false);
           return;
         }
 
-        setIssuedCodes(autoData.codes || []);
+        const codes: string[] = autoData.codes || [];
+        await sendTelegramText(
+          buildReceiptHtml({
+            orderId: autoData.orderId || Date.now().toString().slice(-6),
+            account: targetAcc,
+            extraLine: codes.length > 0 ? `🎟️ <b>Codes Issued :</b> ${codes.length} code(s)` : undefined,
+          })
+        );
+
+        setIssuedCodes(codes);
         setShowPaymentModal(false);
         setOrderSuccess(true);
         setIsUploading(false);
         return;
       }
 
-      let publicUrl = null;
-      let originalWalletBalance: number | null = null;
-      const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
-      const CHAT_ID = '1934339791';
-
-      // Validate Telegram username format before deducting wallet
+      // ==================== 2. VALIDATE TELEGRAM USERNAME BEFORE WALLET DEDUCT ====================
       if (isTelegramGame && paymentMethod === 'wallet') {
         const cleanTg = userId.trim().replace(/^@+/, '');
         if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
@@ -506,14 +631,18 @@ export default function TopupPage() {
         }
       }
 
+      // ==================== 3. WALLET DEDUCTION OR SLIP UPLOAD ====================
+      let publicUrl: string | null = null;
+      let originalWalletBalance: number | null = null;
+      const cleanEmail = userEmail.trim();
+
       if (paymentMethod === 'wallet') {
-        if (!userEmail) {
+        if (!cleanEmail) {
           alert('Wallet ဖြင့်ဝယ်ရန် အကောင့်ဝင် (Login) ထားရန် လိုအပ်ပါသည်။');
           setIsUploading(false);
           return;
         }
 
-        const cleanEmail = userEmail.trim();
         const { data: walletList, error: walletError } = await supabase
           .from('users_wallet')
           .select('balance')
@@ -531,8 +660,7 @@ export default function TopupPage() {
           return;
         }
 
-        const walletData = walletList[0];
-        originalWalletBalance = Number(walletData.balance);
+        originalWalletBalance = Number(walletList[0].balance);
         if (originalWalletBalance < Number(selectedPkg.price)) {
           alert('သင့် Wallet တွင် ငွေလုံလောက်မှု မရှိပါ။ ကျေးဇူးပြု၍ ငွေအရင်ဖြည့်ပါ။');
           setIsUploading(false);
@@ -550,85 +678,6 @@ export default function TopupPage() {
           setIsUploading(false);
           return;
         }
-
-        // ==================== TELEGRAM STARS & PREMIUM AUTO TOP-UP (FAZERCARDS) ====================
-        if (isTelegramGame) {
-          const cleanTgUser = `@${userId.trim().replace(/^@+/, '')}`;
-          const tgAutoRes = await fetch('/api/telegram/auto', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              telegram_username: cleanTgUser,
-              item_name: selectedPkg.name,
-              offer_id: selectedPkg.id,
-            }),
-          });
-
-          const tgAutoJson = await tgAutoRes.json().catch(() => null);
-
-          if (!tgAutoRes.ok || !tgAutoJson?.ok) {
-            // Auto refund wallet immediately on API failure
-            await supabase
-              .from('users_wallet')
-              .update({ balance: originalWalletBalance })
-              .ilike('email', cleanEmail);
-
-            alert(
-              '❌ Telegram Auto Top-up မအောင်မြင်ပါ: ' +
-                (tgAutoJson?.error || 'API Error') +
-                '\n\n✅ သင့် Wallet ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
-            );
-            setIsUploading(false);
-            return;
-          }
-
-          const providerOrderId = tgAutoJson.orderId || 'AUTO';
-
-          const { data: tgOrderData } = await supabase
-            .from('orders')
-            .insert([
-              {
-                game_name: game.name,
-                player_id: cleanTgUser,
-                zone_id: providerOrderId,
-                item_name: selectedPkg.name,
-                price: selectedPkg.price,
-                payment_method: 'wallet',
-                slip_url: null,
-                status: 'done',
-                user_email: userEmail || null,
-              },
-            ])
-            .select();
-
-          const dbOrderId = tgOrderData && tgOrderData[0] ? tgOrderData[0].id : providerOrderId;
-
-          const tgCaption =
-            `⚡ <b>Telegram Auto Top-up အောင်မြင်ပါပြီ (Order #${dbOrderId})</b>\n\n` +
-            `📱 <b>ဝန်ဆောင်မှု :</b> ${game.name}\n` +
-            `👤 <b>Username :</b> <code>${cleanTgUser}</code>\n` +
-            `📦 <b>ပစ္စည်း :</b> ${selectedPkg.name}\n` +
-            `💰 <b>ဈေးနှုန်း :</b> ${Number(selectedPkg.price).toLocaleString()} Ks (Wallet)\n` +
-            `🆔 <b>FazerCards ID :</b> <code>${providerOrderId}</code>\n` +
-            `📧 <b>Email :</b> ${userEmail || 'Guest'}\n\n` +
-            `✅ <i>FazerCards Auto API ဖြင့် ဖြည့်သွင်းပြီးပါပြီ။</i>`;
-
-          try {
-            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: CHAT_ID, text: tgCaption, parse_mode: 'HTML' }),
-            });
-          } catch {}
-
-          setAutoTopupNote(
-            `⚡ ${cleanTgUser} ထံသို့ ${selectedPkg.name} ကို Auto API ဖြင့် အောင်မြင်စွာ ပေးပို့ပြီးပါပြီ! (ID: ${providerOrderId})`
-          );
-          setShowPaymentModal(false);
-          setOrderSuccess(true);
-          setIsUploading(false);
-          return;
-        }
       } else {
         if (!slipFile) {
           alert('ကျေးဇူးပြု၍ ငွေလွှဲပြေစာ (Screenshot) အရင်တင်ပေးပါ။');
@@ -643,75 +692,186 @@ export default function TopupPage() {
         publicUrl = data.publicUrl;
       }
 
+      // ==================== 4. INSERT ORDER IN SUPABASE ====================
+      const savedPlayerId = isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId;
+
       const { data: insertData, error: insertError } = await supabase
         .from('orders')
         .insert([
           {
             game_name: game.name,
-            player_id: isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId,
+            player_id: savedPlayerId,
             zone_id: zoneId || null,
             item_name: selectedPkg.name,
             price: selectedPkg.price,
             payment_method: paymentMethod,
             slip_url: publicUrl,
             status: 'pending',
-            user_email: userEmail || null,
+            user_email: cleanEmail || null,
           },
         ])
         .select();
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        if (paymentMethod === 'wallet' && originalWalletBalance !== null) {
+          await supabase.from('users_wallet').update({ balance: originalWalletBalance }).ilike('email', cleanEmail);
+        }
+        throw insertError;
+      }
+
       const newOrderId = insertData && insertData[0] ? insertData[0].id : null;
 
-      let autoTopupSucceeded = false;
-      const fzrCategory = game.fzrCat || game.dbCat;
-      const fzrOffer = String(selectedPkg.id || '');
-      if (paymentMethod === 'wallet' && fzrCategory && fzrOffer) {
-        try {
-          const autoRes = await fetch('/api/order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+      // ==================== 5. AUTOMATIC WALLET API FULFILLMENT ====================
+      const shouldRunAutoApi = paymentMethod === 'wallet' && !isManualOnlyGame;
+
+      if (shouldRunAutoApi) {
+        const endpoint = isTelegramGame ? '/api/telegram/auto' : '/api/order';
+        const fzrCategory = game.fzrCat || game.dbCat;
+        const fzrOffer = String(selectedPkg.id || '');
+
+        const requestBody = isTelegramGame
+          ? {
+              order_id: newOrderId,
+              telegram_username: savedPlayerId,
+              item_name: selectedPkg.name,
+              offer_id: fzrOffer,
+            }
+          : {
               order_id: newOrderId,
               category_id: fzrCategory,
               offer_id: fzrOffer,
               player_id: userId,
               zone_id: zoneId || '',
               extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
-            }),
+            };
+
+        let httpStatus = 0;
+        let autoSucceeded = false;
+        let providerRef = '';
+        let errorCode = '';
+        let errorDetail = '';
+
+        try {
+          const autoRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody),
           });
-          const autoJson = await autoRes.json();
-          if (autoRes.ok && autoJson?.success) {
-            autoTopupSucceeded = true;
-            setAutoTopupNote('⚡ Auto Top-up စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!');
+          httpStatus = autoRes.status;
+
+          const { rawText, json: autoJson } = await safeParseResponse(autoRes);
+          autoSucceeded = autoRes.ok && Boolean(autoJson?.ok || autoJson?.success);
+
+          if (autoSucceeded) {
+            providerRef = String(
+              autoJson?.orderId ||
+                autoJson?.provider_order_id ||
+                autoJson?.order?.public_id ||
+                autoJson?.order?.id ||
+                ''
+            );
           } else {
-            setAutoTopupNote('⏳ အော်ဒါလက်ခံရရှိပါပြီ — Admin မှ ချက်ချင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်။');
+            errorCode = String(autoJson?.code || '');
+            errorDetail =
+              autoJson?.error ||
+              autoJson?.message ||
+              (rawText.trim().startsWith('<')
+                ? `HTTP ${httpStatus} — API Route မတွေ့ပါ (HTML Page ပြန်လာသည်)`
+                : rawText.slice(0, 300)) ||
+              `HTTP ${httpStatus} — Auto API မအောင်မြင်ပါ`;
           }
-        } catch {
-          setAutoTopupNote('⏳ အော်ဒါလက်ခံရရှိပါပြီ — Admin မှ ချက်ချင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်။');
+        } catch (netErr: any) {
+          httpStatus = 0;
+          errorCode = 'network_error';
+          errorDetail = netErr?.message || 'Network connection error';
         }
+
+        if (autoSucceeded) {
+          // Mark order as DONE immediately so Admin Auto Fill is never needed
+          if (newOrderId) {
+            await supabase
+              .from('orders')
+              .update({
+                status: 'done',
+                ...(isTelegramGame && providerRef ? { zone_id: providerRef } : {}),
+              })
+              .eq('id', newOrderId);
+          }
+
+          // Send Transaction Receipt to Telegram Bot automatically
+          await sendTelegramText(
+            buildReceiptHtml({
+              orderId: newOrderId || 'N/A',
+              providerRef,
+              account: targetAcc,
+            })
+          );
+
+          setAutoTopupNote(
+            providerRef
+              ? `⚡ Auto Top-up စနစ်ဖြင့် အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ! (Ref: ${providerRef})`
+              : '⚡ Auto Top-up စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!'
+          );
+          setShowPaymentModal(false);
+          setOrderSuccess(true);
+          setIsUploading(false);
+          return;
+        }
+
+        // AUTO FAILED -> Refund Wallet + Mark refunded + Send exact Error Alert to Telegram Bot
+        let refunded = false;
+        if (originalWalletBalance !== null && cleanEmail) {
+          const { error: refErr } = await supabase
+            .from('users_wallet')
+            .update({ balance: originalWalletBalance })
+            .ilike('email', cleanEmail);
+          refunded = !refErr;
+        }
+
+        if (newOrderId) {
+          await supabase
+            .from('orders')
+            .update({ status: refunded ? 'refunded' : 'failed' })
+            .eq('id', newOrderId);
+        }
+
+        await sendTelegramText(
+          buildErrorHtml({
+            orderId: newOrderId,
+            endpoint,
+            httpStatus,
+            errorCode,
+            errorDetail,
+            account: targetAcc,
+            refunded,
+          })
+        );
+
+        alert(
+          `❌ Auto Top-up မအောင်မြင်ပါ\n(${errorDetail})\n\n` +
+            (refunded
+              ? '✅ သင့် Wallet လက်ကျန်ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
+              : '⚠️ ကျေးဇူးပြု၍ Admin ထံ ဆက်သွယ်ပေးပါ။')
+        );
+        setShowPaymentModal(false);
+        setIsUploading(false);
+        return;
       }
 
-      const targetAcc = getTargetAccountText();
+      // ==================== 6. MANUAL PAYMENT / MANUAL-ONLY PRODUCT NOTIFICATION ====================
       const tgCaption =
-        `🚨 <b>အော်ဒါအသစ် ဝင်လာပါပြီ (Order #${newOrderId || 'N/A'})</b>\n\n` +
-        `🎮 <b>ဂိမ်း :</b> ${game.name}\n` +
-        `👤 <b>အကောင့် :</b> <code>${targetAcc}</code>\n` +
-        `📦 <b>ပစ္စည်း :</b> ${selectedPkg.name}\n` +
+        `🚨 <b>အော်ဒါအသစ် ဝင်လာပါပြီ (Order #${escapeHtml(newOrderId || 'N/A')})</b>\n\n` +
+        `🎮 <b>ဂိမ်း :</b> ${escapeHtml(game.name)}\n` +
+        `👤 <b>အကောင့် :</b> <code>${escapeHtml(targetAcc)}</code>\n` +
+        `📦 <b>ပစ္စည်း :</b> ${escapeHtml(selectedPkg.name)}\n` +
         `💰 <b>ဈေးနှုန်း :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
-        `💳 <b>ပေးချေမှု :</b> ${paymentMethod === 'wallet' ? 'Wallet' : paymentMethod.toUpperCase()}\n` +
-        `📧 <b>Email :</b> ${userEmail || 'Guest'}\n\n` +
-        (autoTopupSucceeded
-          ? `✅ <i>FazerCards Auto Top-up အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ။</i>`
-          : `⏳ <i>Admin Panel တွင် ဝင်ရောက်စစ်ဆေးပါ။</i>`);
+        `💳 <b>ပေးချေမှု :</b> ${paymentMethod === 'wallet' ? 'Wallet (Manual Service)' : paymentMethod.toUpperCase()}\n` +
+        `📧 <b>Email :</b> ${escapeHtml(cleanEmail || 'Guest')}\n\n` +
+        `⏳ <i>Admin Panel တွင် ဝင်ရောက်စစ်ဆေးဖြည့်သွင်းပေးပါ။</i>`;
 
       try {
         if (paymentMethod === 'wallet' || !slipFile) {
-          await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: CHAT_ID, text: tgCaption, parse_mode: 'HTML' }),
-          });
+          await sendTelegramText(tgCaption);
         } else {
           const formData = new FormData();
           formData.append('chat_id', CHAT_ID);
@@ -727,9 +887,19 @@ export default function TopupPage() {
         console.error('Telegram Notification Error:', tgError);
       }
 
+      setAutoTopupNote('⏳ အော်ဒါလက်ခံရရှိပါပြီ — Admin မှ မိနစ်ပိုင်းအတွင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်။');
       setShowPaymentModal(false);
       setOrderSuccess(true);
     } catch (error: any) {
+      await sendTelegramText(
+        buildErrorHtml({
+          endpoint: 'checkout_process',
+          httpStatus: 500,
+          errorDetail: error?.message || 'Unexpected checkout error',
+          account: getTargetAccountText(),
+          refunded: false,
+        })
+      );
       alert('Error processing order: ' + error.message);
     } finally {
       setIsUploading(false);
@@ -738,21 +908,19 @@ export default function TopupPage() {
 
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
-      
       <CelestialBackground />
 
       <div className="relative z-10">
         <Navbar />
 
         <div className="max-w-5xl mx-auto px-4 mt-2">
-          
           {/* ==================== HERO GAME BANNER ==================== */}
           <div className={`relative w-full p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center md:items-start mb-8 mt-2 ${glassIridescentCard}`}>
             <div className="absolute right-[-10px] md:right-8 top-1/2 -translate-y-1/2 w-32 h-32 md:w-[220px] md:h-[220px] opacity-20 md:opacity-65 pointer-events-none flex items-center justify-center">
-              <img 
-                src="/painggyi-logo-clear.png" 
-                alt="Paing Gyi Logo" 
-                className="w-full h-full object-contain" 
+              <img
+                src="/painggyi-logo-clear.png"
+                alt="Paing Gyi Logo"
+                className="w-full h-full object-contain"
               />
             </div>
 
@@ -782,12 +950,12 @@ export default function TopupPage() {
                   {game.name}
                 </h1>
                 <p className="text-xs md:text-sm text-[#8ee3fc] font-semibold mt-1">{game.sub}</p>
-                
+
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-[10px] md:text-xs font-bold text-[#F5F0DC]/85 mt-3">
                   <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-amber-300 text-sm">★</span> Verified Service</span>
                   <span className="text-[#C3A9E0]/35">•</span>
                   <span className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="text-[#8ee3fc] text-sm">👥</span> 
+                    <span className="text-[#8ee3fc] text-sm">👥</span>
                     {orderCount > 0 ? `${orderCount} players` : 'Active players'}
                   </span>
                   <span className="text-[#C3A9E0]/35">•</span>
@@ -811,7 +979,6 @@ export default function TopupPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-6">
             <div className="lg:col-span-2 space-y-6 md:space-y-8">
-              
               {/* ==================== STEP 01: CHOOSE NOMINAL AMOUNT ==================== */}
               <section>
                 <div className="flex items-end gap-2.5 md:gap-3 mb-4">
@@ -874,7 +1041,7 @@ export default function TopupPage() {
                     <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Make sure your account details are correct</p>
                   </div>
                 </div>
-                
+
                 <div className={`p-4 md:p-6 space-y-4 ${glassCard}`}>
                   {game.inputType === 'mlbb' && (
                     <div className="space-y-4">
@@ -891,7 +1058,7 @@ export default function TopupPage() {
 
                       {isCheckingId && (
                         <div className="flex items-center justify-center gap-2 text-[#8ee3fc] text-xs font-bold py-2">
-                           Checking Account...
+                          Checking Account...
                         </div>
                       )}
 
@@ -1038,7 +1205,11 @@ export default function TopupPage() {
                   <div className="mb-0.5 md:mb-1">
                     <h2 className="text-base md:text-lg font-black text-white">Choose Payment Method</h2>
                     <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">
-                      {id === 'smile-coin' ? 'Instant Auto-Code delivery via Website Wallet' : 'Wallet ဖြင့်ဝယ်ပါက Auto Top-up တန်းဝင်ပါမည်'}
+                      {id === 'smile-coin'
+                        ? 'Instant Auto-Code delivery via Website Wallet'
+                        : isManualOnlyGame
+                          ? 'Admin မှ မိနစ်ပိုင်းအတွင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်'
+                          : 'Wallet ဖြင့်ဝယ်ပါက Auto Top-up တန်းဝင်ပါမည်'}
                     </p>
                   </div>
                 </div>
@@ -1083,7 +1254,7 @@ export default function TopupPage() {
                 <h3 className="text-[#C3A9E0] text-[10px] md:text-xs font-black uppercase tracking-widest mb-4 border-b border-[#C3A9E0]/25 pb-3">
                   Order Summary
                 </h3>
-                
+
                 <div className="flex items-center gap-3 mb-5">
                   <img
                     src={game.img}
@@ -1123,7 +1294,7 @@ export default function TopupPage() {
                     {selectedPkg ? Number(selectedPkg.price).toLocaleString() : 0} Ks
                   </span>
                 </div>
-                
+
                 <button
                   onClick={openPaymentModal}
                   disabled={!isFormValid}
@@ -1140,7 +1311,7 @@ export default function TopupPage() {
           </div>
         </div>
       </div>
-      
+
       <div className="relative z-50">
         <BottomNav />
       </div>
@@ -1155,11 +1326,11 @@ export default function TopupPage() {
             >
               ✕
             </button>
-            
+
             <h3 className="text-lg md:text-xl font-black bg-gradient-to-r from-[#F5F0DC] to-[#C3A9E0] bg-clip-text text-transparent mb-1.5">
               ငွေပေးချေရန်
             </h3>
-            
+
             {paymentMethod === 'wallet' ? (
               <p className="text-[#C3A9E0]/80 text-[11px] md:text-xs mb-5">သင့် Wallet ဖြင့် အလိုအလျောက် ပေးချေပါမည်။</p>
             ) : (
@@ -1178,7 +1349,7 @@ export default function TopupPage() {
                   {adminAccounts[paymentMethod]?.phone}
                 </div>
                 <div className="text-[#C3A9E0] text-xs md:text-sm mt-1">အမည်: {adminAccounts[paymentMethod]?.name}</div>
-                
+
                 <div className="flex justify-between items-end mt-4 pt-3.5 border-t border-[#C3A9E0]/25">
                   <span className="text-[#C3A9E0]/80 text-[10px] md:text-xs">ကျသင့်ငွေ</span>
                   <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{Number(selectedPkg?.price).toLocaleString()} Ks</span>
@@ -1202,21 +1373,21 @@ export default function TopupPage() {
                 <label className="block text-[#C3A9E0] text-[10px] md:text-xs font-bold mb-2.5 uppercase tracking-wider">
                   ငွေလွှဲပြေစာ (Screenshot) ရွေးရန် <span className="text-[#8ee3fc]">*</span>
                 </label>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={(e) => setSlipFile(e.target.files?.[0] || null)} 
-                  className="w-full text-[11px] md:text-xs text-[#C3A9E0] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-[#C3A9E0]/50 file:text-[11px] file:font-black file:bg-gradient-to-r file:from-[#4C9AB2] file:to-[#C3A9E0] file:text-[#191252] cursor-pointer border border-dashed border-[#C3A9E0]/40 bg-[#191252]/75 rounded-2xl p-2" 
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setSlipFile(e.target.files?.[0] || null)}
+                  className="w-full text-[11px] md:text-xs text-[#C3A9E0] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-[#C3A9E0]/50 file:text-[11px] file:font-black file:bg-gradient-to-r file:from-[#4C9AB2] file:to-[#C3A9E0] file:text-[#191252] cursor-pointer border border-dashed border-[#C3A9E0]/40 bg-[#191252]/75 rounded-2xl p-2"
                 />
               </div>
             )}
 
-            <button 
-              onClick={confirmOrder} 
-              disabled={isUploading || (paymentMethod !== 'wallet' && !slipFile)} 
+            <button
+              onClick={confirmOrder}
+              disabled={isUploading || (paymentMethod !== 'wallet' && !slipFile)}
               className={`w-full py-3.5 md:py-4 rounded-2xl font-black text-xs md:text-sm uppercase tracking-wider transition-opacity duration-150 relative z-10 ${
-                (!slipFile && paymentMethod !== 'wallet') || isUploading 
-                  ? 'bg-[#191252]/75 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed' 
+                (!slipFile && paymentMethod !== 'wallet') || isUploading
+                  ? 'bg-[#191252]/75 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed'
                   : primaryGlassBtn
               }`}
             >
@@ -1262,8 +1433,8 @@ export default function TopupPage() {
               </p>
             )}
 
-            <button 
-              onClick={() => window.location.href = '/'} 
+            <button
+              onClick={() => window.location.href = '/'}
               className={`relative z-10 inline-block font-black py-3 px-8 rounded-2xl w-full text-xs md:text-sm ${primaryGlassBtn}`}
             >
               Return Home
@@ -1271,7 +1442,6 @@ export default function TopupPage() {
           </div>
         </div>
       )}
-
     </main>
   );
 }
