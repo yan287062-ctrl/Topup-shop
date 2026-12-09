@@ -727,7 +727,7 @@ export default function TopupPage() {
       if (shouldRunAutoApi) {
         const endpoint = isTelegramGame ? '/api/telegram/auto' : '/api/order';
         const fzrCategory = game.fzrCat || game.dbCat;
-        const fzrOffer = String(selectedPkg.id || '');
+        const fzrOffer = String(selectedPkg.offer_id || selectedPkg.id || '');
 
         const requestBody = isTelegramGame
           ? {
