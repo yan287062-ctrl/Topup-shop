@@ -38,15 +38,15 @@ export default function BottomNav() {
     >
       <nav
         aria-label="Bottom Navigation"
-        className="relative h-[74px] rounded-full bg-[#0E2622]/95 border border-[#F7D774]/40 shadow-[0_12px_28px_rgba(3,12,11,0.8),inset_0_1px_1px_rgba(247,215,116,0.28)] px-1.5 transform-gpu"
+        className="relative h-[74px] rounded-full bg-[#2E4A30]/95 border border-[#C9A04E]/50 shadow-[0_12px_28px_rgba(32,6,8,0.8),inset_0_1px_1px_rgba(239,227,200,0.3)] px-1.5 transform-gpu"
       >
         <div className="relative grid grid-cols-5 h-full w-full items-center">
-          {/* 🎄 Festive Crimson-Gold Sliding Glass Orb */}
+          {/* Christmas Red & Antique Gold Sliding Orb */}
           <div
             className="pointer-events-none absolute top-0 left-0 w-1/5 h-full flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
             style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
           >
-            <div className="w-[64px] h-[64px] rounded-full bg-gradient-to-b from-[#DC2626]/45 via-[#F7D774]/22 to-white/8 border border-[#F7D774]/55 shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.45)]" />
+            <div className="w-[64px] h-[64px] rounded-full bg-gradient-to-b from-[#B5141B]/70 via-[#5A1014]/65 to-[#C9A04E]/25 border border-[#C9A04E]/75 shadow-[inset_0_1.5px_2px_rgba(239,227,200,0.45)]" />
           </div>
 
           {navItems.map((item, idx) => {
@@ -69,7 +69,7 @@ export default function BottomNav() {
                 </div>
                 <span
                   className={`text-[11px] font-bold tracking-tight leading-none transition-colors duration-200 ${
-                    isActive ? 'text-[#F7D774]' : 'text-[#CDE3DC]'
+                    isActive ? 'text-[#EFE3C8]' : 'text-[#EFE3C8]/75'
                   }`}
                 >
                   {item.label}
