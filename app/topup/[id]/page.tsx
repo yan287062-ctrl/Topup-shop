@@ -282,6 +282,11 @@ export default function TopupPage() {
         }
       : null);
 
+  const isTelegramGame =
+    id === 'telegram' ||
+    id.includes('telegram') ||
+    String(game?.dbCat || '').toLowerCase() === 'telegram';
+
   const [displayPackages, setDisplayPackages] = useState<any[]>(game ? game.packages : []);
 
   useEffect(() => {
@@ -425,6 +430,10 @@ export default function TopupPage() {
   const getTargetAccountText = () => {
     if (id === 'smile-coin') return userId || userEmail || 'Instant Code Delivery';
     if (!userId && !email) return 'Not filled';
+    if (isTelegramGame) {
+      const cleaned = userId.trim().replace(/^@+/, '');
+      return cleaned ? `@${cleaned}` : 'Not filled';
+    }
     if (game.inputType === 'mlbb') return idCheckResult.name ? `${idCheckResult.name} (${userId} | ${zoneId})` : zoneId ? `${userId} (${zoneId})` : userId;
     if (game.inputType === 'heartopia') return `UID: ${userId} (${serverField})`;
     if (game.inputType === 'genshin_login') return `UID: ${userId} (${email})`;
@@ -483,8 +492,19 @@ export default function TopupPage() {
       }
 
       let publicUrl = null;
+      let originalWalletBalance: number | null = null;
       const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
       const CHAT_ID = '1934339791';
+
+      // Validate Telegram username format before deducting wallet
+      if (isTelegramGame && paymentMethod === 'wallet') {
+        const cleanTg = userId.trim().replace(/^@+/, '');
+        if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
+          alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
+          setIsUploading(false);
+          return;
+        }
+      }
 
       if (paymentMethod === 'wallet') {
         if (!userEmail) {
@@ -512,13 +532,14 @@ export default function TopupPage() {
         }
 
         const walletData = walletList[0];
-        if (Number(walletData.balance) < Number(selectedPkg.price)) {
+        originalWalletBalance = Number(walletData.balance);
+        if (originalWalletBalance < Number(selectedPkg.price)) {
           alert('သင့် Wallet တွင် ငွေလုံလောက်မှု မရှိပါ။ ကျေးဇူးပြု၍ ငွေအရင်ဖြည့်ပါ။');
           setIsUploading(false);
           return;
         }
 
-        const newBalance = Number(walletData.balance) - Number(selectedPkg.price);
+        const newBalance = originalWalletBalance - Number(selectedPkg.price);
         const { error: updateError } = await supabase
           .from('users_wallet')
           .update({ balance: newBalance })
@@ -526,6 +547,85 @@ export default function TopupPage() {
 
         if (updateError) {
           alert('ငွေဖြတ်ရာတွင် အမှားအယွင်းဖြစ်နေပါသည်: ' + updateError.message);
+          setIsUploading(false);
+          return;
+        }
+
+        // ==================== TELEGRAM STARS & PREMIUM AUTO TOP-UP (FAZERCARDS) ====================
+        if (isTelegramGame) {
+          const cleanTgUser = `@${userId.trim().replace(/^@+/, '')}`;
+          const tgAutoRes = await fetch('/api/telegram/auto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              telegram_username: cleanTgUser,
+              item_name: selectedPkg.name,
+              offer_id: selectedPkg.id,
+            }),
+          });
+
+          const tgAutoJson = await tgAutoRes.json().catch(() => null);
+
+          if (!tgAutoRes.ok || !tgAutoJson?.ok) {
+            // Auto refund wallet immediately on API failure
+            await supabase
+              .from('users_wallet')
+              .update({ balance: originalWalletBalance })
+              .ilike('email', cleanEmail);
+
+            alert(
+              '❌ Telegram Auto Top-up မအောင်မြင်ပါ: ' +
+                (tgAutoJson?.error || 'API Error') +
+                '\n\n✅ သင့် Wallet ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
+            );
+            setIsUploading(false);
+            return;
+          }
+
+          const providerOrderId = tgAutoJson.orderId || 'AUTO';
+
+          const { data: tgOrderData } = await supabase
+            .from('orders')
+            .insert([
+              {
+                game_name: game.name,
+                player_id: cleanTgUser,
+                zone_id: providerOrderId,
+                item_name: selectedPkg.name,
+                price: selectedPkg.price,
+                payment_method: 'wallet',
+                slip_url: null,
+                status: 'done',
+                user_email: userEmail || null,
+              },
+            ])
+            .select();
+
+          const dbOrderId = tgOrderData && tgOrderData[0] ? tgOrderData[0].id : providerOrderId;
+
+          const tgCaption =
+            `⚡ <b>Telegram Auto Top-up အောင်မြင်ပါပြီ (Order #${dbOrderId})</b>\n\n` +
+            `📱 <b>ဝန်ဆောင်မှု :</b> ${game.name}\n` +
+            `👤 <b>Username :</b> <code>${cleanTgUser}</code>\n` +
+            `📦 <b>ပစ္စည်း :</b> ${selectedPkg.name}\n` +
+            `💰 <b>ဈေးနှုန်း :</b> ${Number(selectedPkg.price).toLocaleString()} Ks (Wallet)\n` +
+            `🆔 <b>FazerCards ID :</b> <code>${providerOrderId}</code>\n` +
+            `📧 <b>Email :</b> ${userEmail || 'Guest'}\n\n` +
+            `✅ <i>FazerCards Auto API ဖြင့် ဖြည့်သွင်းပြီးပါပြီ။</i>`;
+
+          try {
+            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: CHAT_ID, text: tgCaption, parse_mode: 'HTML' }),
+            });
+          } catch {}
+
+          setAutoTopupNote(
+            `⚡ ${cleanTgUser} ထံသို့ ${selectedPkg.name} ကို Auto API ဖြင့် အောင်မြင်စွာ ပေးပို့ပြီးပါပြီ! (ID: ${providerOrderId})`
+          );
+          setShowPaymentModal(false);
+          setOrderSuccess(true);
           setIsUploading(false);
           return;
         }
@@ -548,7 +648,7 @@ export default function TopupPage() {
         .insert([
           {
             game_name: game.name,
-            player_id: userId,
+            player_id: isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId,
             zone_id: zoneId || null,
             item_name: selectedPkg.name,
             price: selectedPkg.price,
@@ -885,9 +985,11 @@ export default function TopupPage() {
                       <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">
                         {id === 'smile-coin'
                           ? 'Note / Smile Account (Optional)'
-                          : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
-                            ? 'Email Address'
-                            : 'Account ID / Email'}{' '}
+                          : isTelegramGame
+                            ? 'Telegram Username (@username)'
+                            : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
+                              ? 'Email Address'
+                              : 'Account ID / Email'}{' '}
                         {id !== 'smile-coin' && <span className="text-[#8ee3fc]">*</span>}
                       </label>
                       <input
@@ -895,9 +997,11 @@ export default function TopupPage() {
                         placeholder={
                           id === 'smile-coin'
                             ? 'ဝယ်ယူပြီးသည်နှင့် Voucher Code တန်းပေါ်လာပါမည် (Optional)'
-                            : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
-                              ? 'Enter your email to receive code'
-                              : 'Enter Player ID, Username, or Email'
+                            : isTelegramGame
+                              ? 'Enter Telegram Username (e.g. @painggyi)'
+                              : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
+                                ? 'Enter your email to receive code'
+                                : 'Enter Player ID, Username, or Email'
                         }
                         className={glassInput}
                         value={userId}
