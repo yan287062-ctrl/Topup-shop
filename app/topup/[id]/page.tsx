@@ -160,14 +160,14 @@ export default function TopupPage() {
   ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
 
   const pubgPackages = [
-    { id: '60_uc', name: '60 UC', price: 4106 },
-    { id: '325_uc', name: '325 UC', price: 20529 },
-    { id: '660_uc', name: '660 UC', price: 41059 },
+    { id: '60_uc', name: '60 UC', price: 4816 },
+    { id: '325_uc', name: '325 UC', price: 24173 },
+    { id: '660_uc', name: '660 UC', price: 48344 },
   ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
 
   const ucPackPackages = [
-    { id: 'ucp_1', name: 'First Purchase Pack', price: 4100 },
-    { id: 'ucp_2', name: 'Prime (1 Month)', price: 4100 },
+    { id: 'first_purchase_pack', name: 'First Purchase Pack', price: 4800 },
+    { id: 'prime_1_month', name: 'Prime (1 Month)', price: 4800 },
   ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
 
   const heartopiaPackages = [
@@ -274,8 +274,8 @@ export default function TopupPage() {
     'mobile-legends-ph': { name: 'Mobile Legends (PH)', sub: 'Philippines Server', img: '/mlbb.png', packages: mlbbPHPackages, inputType: 'mlbb', dbCat: 'mobile_legends_philippines', fzrCat: 'mobile_legends_philippines' },
     'magic-chess': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
     'mcgg': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
-    'pubg-uc': { name: 'PUBG UC', sub: 'Global', img: '/pubg.png', packages: pubgPackages, inputType: 'pubg', dbCat: 'pubg_mobile_auto', fzrCat: 'pubg_mobile' },
-    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: ucPackPackages, inputType: 'pubg', dbCat: 'ucPack' },
+    'pubg-uc': { name: 'PUBG UC', sub: 'Global', img: '/pubg.png', packages: pubgPackages, inputType: 'pubg', dbCat: 'pubg_mobile_reserve', fzrCat: 'pubg_mobile_auto' },
+    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: ucPackPackages, inputType: 'pubg', dbCat: 'pubg_mobile_auto', fzrCat: 'pubg_mobile_auto' },
     'heartopia': { name: 'Heartopia', sub: 'Game Topup', img: '/heartopia.png', packages: heartopiaPackages, inputType: 'heartopia', dbCat: 'heartopia', fzrCat: 'heartopia' },
 
     'eafc-id': { name: 'EAFC Mobile (ID)', sub: 'ID Server', img: '/eafc.jpg', packages: eafcIdPackages, inputType: 'eafc', dbCat: 'eafc_mobile_id', fzrCat: 'eafc_mobile_id' },
@@ -320,7 +320,7 @@ export default function TopupPage() {
     id.includes('telegram') ||
     String(game?.dbCat || '').toLowerCase() === 'telegram';
 
-  const isManualOnlyGame = ['spotify', 'jump-jump-vpn', 'express-vpn', 'uc-pack'].includes(id);
+  const isManualOnlyGame = ['spotify', 'jump-jump-vpn', 'express-vpn'].includes(id);
 
   const [displayPackages, setDisplayPackages] = useState<any[]>(game ? game.packages : []);
 
@@ -364,7 +364,7 @@ export default function TopupPage() {
           return;
         }
 
-        const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.dbCat)}`);
+        const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.fzrCat || game.dbCat)}`);
         const { json: liveJson } = await safeParseResponse(liveRes);
         if (liveRes.ok && liveJson?.ok && Array.isArray(liveJson.packages) && liveJson.packages.length > 0) {
           setDisplayPackages(liveJson.packages);
