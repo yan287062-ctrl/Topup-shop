@@ -18,29 +18,57 @@ interface GameCardItem {
 }
 
 const BASE_GAMES: GameCardItem[] = [
+  // Mobile Legends (All Servers)
   { id: 'mobile-legends', name: 'Mobile Legend', sub: 'Myanmar (Global)', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_global', minPrice: 3461 },
   { id: 'mobile-legends-br', name: 'Mobile Legend', sub: 'Brazil', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_brazil', minPrice: 3500 },
   { id: 'mobile-legends-ph', name: 'Mobile Legend', sub: 'Philippines', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_philippines', minPrice: 900 },
+  { id: 'mobile-legends-id', name: 'Mobile Legend', sub: 'Indonesia', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_indonesia' },
+  { id: 'mobile-legends-my', name: 'Mobile Legend', sub: 'Malaysia', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_malaysia' },
+  { id: 'mobile-legends-sg', name: 'Mobile Legend', sub: 'Singapore', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_singapore' },
+  { id: 'mobile-legends-ru', name: 'Mobile Legend', sub: 'Russia', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_ru' },
+  { id: 'mobile-legends-tr', name: 'Mobile Legend', sub: 'Turkey', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_turkey' },
+  { id: 'mobile-legends-us', name: 'Mobile Legend', sub: 'United States', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_united_states' },
+  { id: 'mobile-legends-special', name: 'Mobile Legend', sub: 'Special', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_special' },
+  { id: 'mobile-legends-exclusive', name: 'Mobile Legend', sub: 'Exclusive', img: '/mlbb.png', category: 'Topup Games', dbCat: 'mobile_legends_exclusive' },
+
+  // Magic Chess Go Go (All Servers)
   { id: 'magic-chess', name: 'Magic Chess', sub: 'Myanmar (Global)', img: '/MCGG.png', category: 'Topup Games', dbCat: 'magic_chess_gogo_global', minPrice: 900 },
-  { id: 'pubg-uc', name: 'PUBG UC', sub: 'Global', img: '/pubg.png', category: 'Topup Games', dbCat: 'pubg_mobile_manual', minPrice: 4106 },
-  { id: 'uc-pack', name: 'UC pack', sub: 'Global', img: '/Pubgucpack.png', category: 'Topup Games', dbCat: 'ucPack', minPrice: 4100 },
+  { id: 'magic-chess-id', name: 'Magic Chess', sub: 'Indonesia', img: '/MCGG.png', category: 'Topup Games', dbCat: 'magic_chess_gogo_id' },
+  { id: 'magic-chess-my', name: 'Magic Chess', sub: 'Malaysia', img: '/MCGG.png', category: 'Topup Games', dbCat: 'magic_chess_gogo_my' },
+  { id: 'magic-chess-ru', name: 'Magic Chess', sub: 'Russia', img: '/MCGG.png', category: 'Topup Games', dbCat: 'magic_chess_gogo_ru' },
+
+  // PUBG Mobile
+  { id: 'pubg-uc', name: 'PUBG UC', sub: 'Global', img: '/pubg.png', category: 'Topup Games', dbCat: 'pubg_mobile_reserve', minPrice: 4816 },
+  { id: 'uc-pack', name: 'UC pack', sub: 'Global', img: '/Pubgucpack.png', category: 'Topup Games', dbCat: 'pubg_mobile_auto', minPrice: 4800 },
+
+  // Other Topup Games
   { id: 'heartopia', name: 'Heartopia', sub: 'Game Topup', img: '/heartopia.png', category: 'Topup Games', dbCat: 'heartopia', minPrice: 2500 },
   { id: 'aniimo', name: 'Aniimo', sub: 'Global', img: '/Aniimo.jpg', category: 'Topup Games', dbCat: 'aniimo', minPrice: 3900 },
+
+  // EAFC Mobile (All Servers)
   { id: 'eafc-id', name: 'EAFC Mobile', sub: 'ID Server', img: '/eafc.jpg', category: 'Topup Games', dbCat: 'eafc_mobile_id', minPrice: 1500 },
   { id: 'eafc-my', name: 'EAFC Mobile', sub: 'MY Server', img: '/eafc.jpg', category: 'Topup Games', dbCat: 'eafc_mobile_my', minPrice: 2100 },
+  { id: 'eafc-sg', name: 'EAFC Mobile', sub: 'SG Server', img: '/eafc.jpg', category: 'Topup Games', dbCat: 'eafc_mobile_sg' },
+  { id: 'eafc-kh', name: 'EAFC Mobile', sub: 'KH Server', img: '/eafc.jpg', category: 'Topup Games', dbCat: 'eafc_mobile_kh' },
+
+  // Genshin Impact
   { id: 'genshin-auto', name: 'Genshin Impact', sub: 'Auto Via Login', img: '/genshin.jpg', category: 'Topup Games', dbCat: 'genshin_impact_login', minPrice: 3600 },
   { id: 'genshin-global', name: 'Genshin Impact', sub: 'Global', img: '/genshin.jpg', category: 'Topup Games', dbCat: 'genshin_impact_global', minPrice: 4500 },
+
+  // Gift Cards & Vouchers
   { id: 'telegram', name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', category: 'Gift Card & Voucher', dbCat: 'telegram', minPrice: 3552 },
   { id: 'smile-coin', name: 'Smile coin', sub: 'Game Currency', img: '/smile_coin.png', category: 'Gift Card & Voucher', dbCat: 'smileCoin', minPrice: 24400 },
   { id: 'spotify', name: 'Spotify', sub: 'Premium', img: '/Spotify.jpg', category: 'Gift Card & Voucher', dbCat: 'spotify', minPrice: 8500 },
   { id: 'discord', name: 'Discord', sub: 'Global', img: '/discord.jpg', category: 'Gift Card & Voucher', dbCat: 'discord_global', minPrice: 20000 },
-  { id: 'appstore', name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', category: 'Gift Card & Voucher', dbCat: 'app_store_itunes_us', minPrice: 10000 },
+  { id: 'appstore', name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', category: 'Gift Card & Voucher', dbCat: 'app_store_itunes_us', minPrice: 33402 },
   { id: 'netflix-us', name: 'Netflix', sub: 'US Region', img: '/netflix-us.jpg', category: 'Gift Card & Voucher', dbCat: 'netflix_us', minPrice: 63000 },
   { id: 'capcut', name: 'CapCut', sub: 'Pro Subscription', img: '/capcut.jpg', category: 'Gift Card & Voucher', dbCat: 'capcut', minPrice: 27500 },
   { id: 'roblox-id', name: 'Roblox', sub: 'ID Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_id', minPrice: 11500 },
   { id: 'roblox-global', name: 'Roblox', sub: 'Global', img: '/roblox-global.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_global', minPrice: 4000 },
   { id: 'robux-us', name: 'Roblox Robux', sub: 'US Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_robux_us', minPrice: 4000 },
   { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },
+
+  // VPN
   { id: 'jump-jump-vpn', name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', category: 'VPN', dbCat: 'jumpjump', minPrice: 10000 },
   { id: 'express-vpn', name: 'Express VPN', sub: 'VPN Subscription', img: '/Express Vpn.jpg', category: 'VPN', dbCat: 'expressvpn', minPrice: 2000 },
 ];
@@ -49,11 +77,15 @@ const COVERED_DB_CATS = new Set([
   'mobile_legends_global', 'mobile_legends', 'mlbb_global',
   'mobile_legends_brazil', 'mlbb_brazil', 'mlbb_br',
   'mobile_legends_philippines', 'mlbb_philippines', 'mlbb_ph',
+  'mobile_legends_indonesia', 'mobile_legends_malaysia', 'mobile_legends_singapore',
+  'mobile_legends_ru', 'mobile_legends_turkey', 'mobile_legends_united_states',
+  'mobile_legends_special', 'mobile_legends_exclusive',
   'magic_chess_gogo_global', 'magic_chess_go_go', 'magic_chess',
-  'pubg_mobile_manual', 'pubg_mobile', 'pubg_mobile_global', 'pubg',
+  'magic_chess_gogo_id', 'magic_chess_gogo_my', 'magic_chess_gogo_ru',
+  'pubg_mobile_reserve', 'pubg_mobile_auto', 'pubg_mobile_manual', 'pubg_mobile', 'pubg_mobile_global', 'pubg',
   'ucpack', 'pubg_mobile_uc_pack', 'pubg_uc_pack',
   'heartopia', 'aniimo',
-  'eafc_mobile_id', 'eafc_mobile_my',
+  'eafc_mobile_id', 'eafc_mobile_my', 'eafc_mobile_sg', 'eafc_mobile_kh',
   'genshin_impact_login', 'genshin_impact_global', 'genshin_impact',
   'telegram', 'smilecoin', 'smile_coin', 'spotify',
   'discord_global', 'discord',
@@ -107,7 +139,7 @@ function formatSlugTitle(slug: string): string {
   return slug.replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-const PAGE_BATCH = 30;
+const PAGE_BATCH = 40;
 
 export default function Home() {
   const { t, formatPrice } = useLocale();
@@ -128,7 +160,7 @@ export default function Home() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) setFavoriteIds(parsed);
       }
-      const cachedCatalog = sessionStorage.getItem('painggyi_catalog_v2');
+      const cachedCatalog = sessionStorage.getItem('painggyi_catalog_v3');
       if (cachedCatalog) {
         const parsedCat = JSON.parse(cachedCatalog);
         if (Array.isArray(parsedCat) && parsedCat.length > 0) setGames(parsedCat);
@@ -198,7 +230,7 @@ export default function Home() {
 
         const fullList = [...updatedBase, ...extraGames];
         setGames(fullList);
-        try { sessionStorage.setItem('painggyi_catalog_v2', JSON.stringify(fullList)); } catch {}
+        try { sessionStorage.setItem('painggyi_catalog_v3', JSON.stringify(fullList)); } catch {}
       } catch (err) {
         console.error('Catalog fetch error:', err);
       }

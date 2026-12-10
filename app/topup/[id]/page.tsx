@@ -44,6 +44,16 @@ function guessInputType(slug: string): string {
   return 'dynamic_game';
 }
 
+function extractOfferId(pkg: any): string {
+  if (pkg?.offer_id) return String(pkg.offer_id).trim();
+  if (pkg?.card_id) return String(pkg.card_id).trim();
+  const raw = String(pkg?.id || '').trim();
+  if (raw.includes('__')) {
+    return raw.split('__').slice(1).join('__');
+  }
+  return raw;
+}
+
 function escapeHtml(text: unknown): string {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -130,114 +140,6 @@ export default function TopupPage() {
     uabpay: { name: 'Paing Gyi', phone: '09967241375' },
   };
 
-  const mlbbGlobalPackages = [
-    { id: 'mlbb_1', name: '55 Diamonds', price: 3461 }, { id: 'mlbb_2', name: '165 Diamonds', price: 10372 },
-    { id: 'mlbb_3', name: '275 Diamonds', price: 16636 }, { id: 'mlbb_4', name: '565 Diamonds', price: 34160 },
-    { id: 'mlbb_5', name: 'Weekly Pass', price: 6600 }, { id: 'mlbb_10', name: 'Twilight Pass', price: 35712 },
-    { id: 'mlbb_13', name: '86 Diamonds', price: 5457 }, { id: 'mlbb_14', name: '172 Diamonds', price: 10824 },
-    { id: 'mlbb_15', name: '257 Diamonds', price: 15678 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const mlbbBrazilPackages = [
-    { id: '50_5_diamonds_first_top_up_bonus', name: '55 Diamonds', price: 3500 },
-    { id: '78_8_diamonds', name: '86 Diamonds', price: 5500 },
-    { id: 'weekly_pass', name: 'Weekly Pass', price: 6600 },
-    { id: '156_16_diamonds', name: '172 Diamonds', price: 10800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const mlbbPHPackages = [
-    { id: '10_1_diamonds', name: '11 Diamonds', price: 900 },
-    { id: '20_2_diamonds', name: '22 Diamonds', price: 1800 },
-    { id: 'weekly_diamond_pass', name: 'Weekly Diamond Pass', price: 8800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const mcggPackages = [
-    { id: '11_diamonds', name: '11 Diamonds', price: 900 },
-    { id: '56_diamonds', name: '56 Diamonds', price: 4200 },
-    { id: 'weekly_card', name: 'Weekly Card', price: 8800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const pubgPackages = [
-    { id: '60_uc', name: '60 UC', price: 4816 },
-    { id: '325_uc', name: '325 UC', price: 24173 },
-    { id: '660_uc', name: '660 UC', price: 48344 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const ucPackPackages = [
-    { id: 'first_purchase_pack', name: 'First Purchase Pack', price: 4800 },
-    { id: 'prime_1_month', name: 'Prime (1 Month)', price: 4800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const heartopiaPackages = [
-    { id: '20_heart_diamond', name: '20 Heart Diamond', price: 2500 },
-    { id: '60_heart_diamond', name: '60 Heart Diamond', price: 4800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const eafcIdPackages = [
-    { id: '40_fc_points', name: '40 FC Points', price: 1500 },
-    { id: '100_fc_points', name: '100 FC Points', price: 3800 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const eafcMyPackages = [
-    { id: '40_fc_points', name: '40 FC Points', price: 2100 },
-    { id: '100_fc_points', name: '100 FC Points', price: 5200 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const genshinLoginPackages = [
-    { id: '60', name: '60 Genesis Crystals', price: 3600 },
-    { id: 'blessing_of_the_welkin_moon', name: 'Blessing of the Welkin Moon', price: 18400 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const genshinGlobalPackages = [
-    { id: '60_genesis_crystals', name: '60 Genesis Crystals', price: 4500 },
-    { id: 'blessing_of_the_welkin_moon', name: 'Blessing of the Welkin Moon', price: 22600 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const capcutPackages = [
-    { id: '1_month_eu_standard', name: '1 Month (EU) Standard', price: 38500 },
-    { id: '1_month_uk_standard', name: '1 Month (UK) Standard', price: 27500 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
-  const discordPackages = [
-    { id: 'discord_basic_1_month_subscription', name: 'Discord Basic: 1 Month', price: 20000 },
-    { id: 'discord_nitro_1_month_subscription', name: 'Discord Nitro: 1 Month', price: 40000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const itunesUSPackages = [
-    { id: '2_usd', name: '2 USD', price: 10000 },
-    { id: '5_usd', name: '5 USD', price: 25000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const netflixUSPackages = [
-    { id: '15_usd', name: '15 USD', price: 63000 },
-    { id: '20_usd', name: '20 USD', price: 84000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const robloxGlobalPackages = [
-    { id: '800_robux', name: '800 Robux', price: 40000 },
-    { id: '2000_robux', name: '2000 Robux', price: 100000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const robloxIDPackages = [
-    { id: '50000_idr', name: '50000 IDR', price: 11500 },
-    { id: '100000_idr', name: '100000 IDR', price: 23000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const robloxUSPackages = [
-    { id: '50_robux', name: '50 Robux', price: 4000 },
-    { id: '100_robux', name: '100 Robux', price: 7600 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const minecraftPackages = [
-    { id: '330_minecoins', name: '330 Minecoins', price: 18600 },
-    { id: '1720_minecoins', name: '1720 Minecoins', price: 36500 },
-  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
-
-  const telegramPackages = [
-    { id: 'tg_1', name: '50 Stars', price: 3552 },
-    { id: 'tg_3', name: '100 Stars', price: 7058 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
-
   const smileCoinPackages = [
     { id: '30', jcProductId: '30', name: 'R$ 30 Smile Coin Code', bonus: 'Instant Auto Code', price: 24400 },
     { id: '100', jcProductId: '100', name: 'R$ 100 Smile Coin Code', bonus: 'Instant Auto Code', price: 81100 },
@@ -246,10 +148,15 @@ export default function TopupPage() {
     { id: '5000', jcProductId: '5000', name: 'R$ 5000 Smile Coin Code', bonus: 'Instant Auto Code', price: 4050000 },
   ];
 
+  const telegramPackages = [
+    { id: 'tg_1', name: '50 Stars', price: 3552, bonus: 'No bonus' },
+    { id: 'tg_3', name: '100 Stars', price: 7058, bonus: 'No bonus' },
+  ];
+
   const aniimoPackages = [
-    { id: 'an1', name: '60 Stars', price: 3900 },
-    { id: 'an2', name: '300 Stars', price: 23000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+    { id: 'an1', name: '60 Stars', price: 3900, bonus: 'No bonus' },
+    { id: 'an2', name: '300 Stars', price: 23000, bonus: 'No bonus' },
+  ];
 
   const spotifyPackages = [
     { id: 'sp1', name: '1m - Individual', bonus: 'Individual Plan', price: 8500 },
@@ -267,29 +174,52 @@ export default function TopupPage() {
   ];
 
   const gameConfigs: Record<string, any> = {
-    'mobile-legends': { name: 'Mobile Legends', sub: 'Global Server', img: '/mlbb.png', packages: mlbbGlobalPackages, inputType: 'mlbb', dbCat: 'mobile_legends_global', fzrCat: 'mobile_legends_global' },
-    'mobile-legends-br': { name: 'Mobile Legends (BR)', sub: 'Brazil Server', img: '/mlbb.png', packages: mlbbBrazilPackages, inputType: 'mlbb', dbCat: 'mobile_legends_brazil', fzrCat: 'mobile_legends_brazil' },
-    'mobile-legends-ph': { name: 'Mobile Legends (PH)', sub: 'Philippines Server', img: '/mlbb.png', packages: mlbbPHPackages, inputType: 'mlbb', dbCat: 'mobile_legends_philippines', fzrCat: 'mobile_legends_philippines' },
-    'magic-chess': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
-    'mcgg': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: mcggPackages, inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
-    'pubg-uc': { name: 'PUBG UC', sub: 'Global', img: '/pubg.png', packages: pubgPackages, inputType: 'pubg', dbCat: 'pubg_mobile_reserve', fzrCat: 'pubg_mobile_auto' },
-    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: ucPackPackages, inputType: 'pubg', dbCat: 'pubg_mobile_auto', fzrCat: 'pubg_mobile_auto' },
-    'heartopia': { name: 'Heartopia', sub: 'Game Topup', img: '/heartopia.png', packages: heartopiaPackages, inputType: 'heartopia', dbCat: 'heartopia', fzrCat: 'heartopia' },
+    // Mobile Legends (All Servers)
+    'mobile-legends': { name: 'Mobile Legends', sub: 'Global Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_global', fzrCat: 'mobile_legends_global' },
+    'mobile-legends-br': { name: 'Mobile Legends (BR)', sub: 'Brazil Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_brazil', fzrCat: 'mobile_legends_brazil' },
+    'mobile-legends-ph': { name: 'Mobile Legends (PH)', sub: 'Philippines Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_philippines', fzrCat: 'mobile_legends_philippines' },
+    'mobile-legends-id': { name: 'Mobile Legends (ID)', sub: 'Indonesia Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_indonesia', fzrCat: 'mobile_legends_indonesia' },
+    'mobile-legends-my': { name: 'Mobile Legends (MY)', sub: 'Malaysia Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_malaysia', fzrCat: 'mobile_legends_malaysia' },
+    'mobile-legends-sg': { name: 'Mobile Legends (SG)', sub: 'Singapore Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_singapore', fzrCat: 'mobile_legends_singapore' },
+    'mobile-legends-ru': { name: 'Mobile Legends (RU)', sub: 'Russia Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_ru', fzrCat: 'mobile_legends_ru' },
+    'mobile-legends-tr': { name: 'Mobile Legends (TR)', sub: 'Turkey Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_turkey', fzrCat: 'mobile_legends_turkey' },
+    'mobile-legends-us': { name: 'Mobile Legends (US)', sub: 'United States Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_united_states', fzrCat: 'mobile_legends_united_states' },
+    'mobile-legends-special': { name: 'Mobile Legends (Special)', sub: 'Special Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_special', fzrCat: 'mobile_legends_special' },
+    'mobile-legends-exclusive': { name: 'Mobile Legends (Exclusive)', sub: 'Exclusive Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_exclusive', fzrCat: 'mobile_legends_exclusive' },
 
-    'eafc-id': { name: 'EAFC Mobile (ID)', sub: 'ID Server', img: '/eafc.jpg', packages: eafcIdPackages, inputType: 'eafc', dbCat: 'eafc_mobile_id', fzrCat: 'eafc_mobile_id' },
-    'eafc-my': { name: 'EAFC Mobile (MY)', sub: 'MY Server', img: '/eafc.jpg', packages: eafcMyPackages, inputType: 'eafc', dbCat: 'eafc_mobile_my', fzrCat: 'eafc_mobile_my' },
-    'genshin-auto': { name: 'Genshin Impact', sub: 'Auto Via Login', img: '/genshin.jpg', packages: genshinLoginPackages, inputType: 'genshin_login', dbCat: 'genshin_impact_login', fzrCat: 'genshin_impact_login' },
-    'genshin-global': { name: 'Genshin Impact (Global)', sub: 'Global', img: '/genshin.jpg', packages: genshinGlobalPackages, inputType: 'genshin_global', dbCat: 'genshin_impact_global', fzrCat: 'genshin_impact_global' },
-    'capcut': { name: 'CapCut', sub: 'Pro Subscription', img: '/capcut.jpg', packages: capcutPackages, inputType: 'capcut', dbCat: 'capcut', fzrCat: 'capcut' },
+    // Magic Chess Go Go (All Servers)
+    'magic-chess': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: [], inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
+    'mcgg': { name: 'Magic Chess Go Go', sub: 'Global Server', img: '/MCGG.png', packages: [], inputType: 'mlbb', dbCat: 'magic_chess_gogo_global', fzrCat: 'magic_chess_gogo_global' },
+    'magic-chess-id': { name: 'Magic Chess Go Go (ID)', sub: 'Indonesia Server', img: '/MCGG.png', packages: [], inputType: 'mlbb', dbCat: 'magic_chess_gogo_id', fzrCat: 'magic_chess_gogo_id' },
+    'magic-chess-my': { name: 'Magic Chess Go Go (MY)', sub: 'Malaysia Server', img: '/MCGG.png', packages: [], inputType: 'mlbb', dbCat: 'magic_chess_gogo_my', fzrCat: 'magic_chess_gogo_my' },
+    'magic-chess-ru': { name: 'Magic Chess Go Go (RU)', sub: 'Russia Server', img: '/MCGG.png', packages: [], inputType: 'mlbb', dbCat: 'magic_chess_gogo_ru', fzrCat: 'magic_chess_gogo_ru' },
 
-    'discord': { name: 'Discord', sub: 'Global', img: '/discord.jpg', packages: discordPackages, inputType: 'email', dbCat: 'discord_global', fzrCat: 'discord_global', isGiftCard: true },
-    'appstore': { name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', packages: itunesUSPackages, inputType: 'email', dbCat: 'app_store_itunes_us', fzrCat: 'app_store_itunes_us', isGiftCard: true },
-    'netflix-us': { name: 'Netflix', sub: 'US Region', img: '/netflix-us.jpg', packages: netflixUSPackages, inputType: 'email', dbCat: 'netflix_us', fzrCat: 'netflix_us', isGiftCard: true },
-    'roblox-global': { name: 'Roblox (Global)', sub: 'Global', img: '/roblox-global.jpg', packages: robloxGlobalPackages, inputType: 'email', dbCat: 'roblox_global', fzrCat: 'roblox_global', isGiftCard: true },
-    'roblox-id': { name: 'Roblox (ID)', sub: 'ID Region', img: '/roblox.jpg', packages: robloxIDPackages, inputType: 'email', dbCat: 'roblox_id', fzrCat: 'roblox_id', isGiftCard: true },
-    'robux-us': { name: 'Roblox Robux (US)', sub: 'US Region', img: '/roblox.jpg', packages: robloxUSPackages, inputType: 'email', dbCat: 'roblox_robux_us', fzrCat: 'roblox_robux_us', isGiftCard: true },
-    'minecraft': { name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', packages: minecraftPackages, inputType: 'email', dbCat: 'minecraft_minecoins', fzrCat: 'minecraft_minecoins', isGiftCard: true },
+    // PUBG Mobile
+    'pubg-uc': { name: 'PUBG UC', sub: 'Global', img: '/pubg.png', packages: [], inputType: 'pubg', dbCat: 'pubg_mobile_reserve', fzrCat: 'pubg_mobile_auto' },
+    'uc-pack': { name: 'UC Pack', sub: 'Global', img: '/Pubgucpack.png', packages: [], inputType: 'pubg', dbCat: 'pubg_mobile_auto', fzrCat: 'pubg_mobile_auto' },
+    'heartopia': { name: 'Heartopia', sub: 'Game Topup', img: '/heartopia.png', packages: [], inputType: 'heartopia', dbCat: 'heartopia', fzrCat: 'heartopia' },
 
+    // EAFC Mobile (All Servers)
+    'eafc-id': { name: 'EAFC Mobile (ID)', sub: 'ID Server', img: '/eafc.jpg', packages: [], inputType: 'eafc', dbCat: 'eafc_mobile_id', fzrCat: 'eafc_mobile_id' },
+    'eafc-my': { name: 'EAFC Mobile (MY)', sub: 'MY Server', img: '/eafc.jpg', packages: [], inputType: 'eafc', dbCat: 'eafc_mobile_my', fzrCat: 'eafc_mobile_my' },
+    'eafc-sg': { name: 'EAFC Mobile (SG)', sub: 'SG Server', img: '/eafc.jpg', packages: [], inputType: 'eafc', dbCat: 'eafc_mobile_sg', fzrCat: 'eafc_mobile_sg' },
+    'eafc-kh': { name: 'EAFC Mobile (KH)', sub: 'KH Server', img: '/eafc.jpg', packages: [], inputType: 'eafc', dbCat: 'eafc_mobile_kh', fzrCat: 'eafc_mobile_kh' },
+
+    // Genshin & CapCut
+    'genshin-auto': { name: 'Genshin Impact', sub: 'Auto Via Login', img: '/genshin.jpg', packages: [], inputType: 'genshin_login', dbCat: 'genshin_impact_login', fzrCat: 'genshin_impact_login' },
+    'genshin-global': { name: 'Genshin Impact (Global)', sub: 'Global', img: '/genshin.jpg', packages: [], inputType: 'genshin_global', dbCat: 'genshin_impact_global', fzrCat: 'genshin_impact_global' },
+    'capcut': { name: 'CapCut', sub: 'Pro Subscription', img: '/capcut.jpg', packages: [], inputType: 'capcut', dbCat: 'capcut', fzrCat: 'capcut' },
+
+    // Gift Cards
+    'discord': { name: 'Discord', sub: 'Global', img: '/discord.jpg', packages: [], inputType: 'email', dbCat: 'discord_global', fzrCat: 'discord_global', isGiftCard: true },
+    'appstore': { name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', packages: [], inputType: 'email', dbCat: 'app_store_itunes_us', fzrCat: 'app_store_itunes_us', isGiftCard: true },
+    'netflix-us': { name: 'Netflix', sub: 'US Region', img: '/netflix-us.jpg', packages: [], inputType: 'email', dbCat: 'netflix_us', fzrCat: 'netflix_us', isGiftCard: true },
+    'roblox-global': { name: 'Roblox (Global)', sub: 'Global', img: '/roblox-global.jpg', packages: [], inputType: 'email', dbCat: 'roblox_global', fzrCat: 'roblox_global', isGiftCard: true },
+    'roblox-id': { name: 'Roblox (ID)', sub: 'ID Region', img: '/roblox.jpg', packages: [], inputType: 'email', dbCat: 'roblox_id', fzrCat: 'roblox_id', isGiftCard: true },
+    'robux-us': { name: 'Roblox Robux (US)', sub: 'US Region', img: '/roblox.jpg', packages: [], inputType: 'email', dbCat: 'roblox_robux_us', fzrCat: 'roblox_robux_us', isGiftCard: true },
+    'minecraft': { name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', packages: [], inputType: 'email', dbCat: 'minecraft_minecoins', fzrCat: 'minecraft_minecoins', isGiftCard: true },
+
+    // Others & Manual
     'telegram': { name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', packages: telegramPackages, inputType: 'username', dbCat: 'telegram', fzrCat: 'telegram' },
     'smile-coin': { name: 'Smile coin', sub: 'Instant Voucher Code', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
     'aniimo': { name: 'Aniimo', sub: 'Global', img: '/Aniimo.jpg', packages: aniimoPackages, inputType: 'pubg', dbCat: 'aniimo', fzrCat: 'aniimo' },
@@ -371,7 +301,7 @@ export default function TopupPage() {
         const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.fzrCat || game.dbCat)}${typeQuery}`);
         const { json: liveJson } = await safeParseResponse(liveRes);
         if (liveRes.ok && liveJson?.ok && Array.isArray(liveJson.packages) && liveJson.packages.length > 0) {
-          setDisplayPackages(liveJson.packages);
+          setDisplayPackages(liveJson.packages.sort((a: any, b: any) => Number(a.price) - Number(b.price)));
         } else {
           setDisplayPackages([]);
         }
@@ -401,7 +331,10 @@ export default function TopupPage() {
           if (!data.name || data.name === 'User not found' || data.error) {
             setIdCheckResult({ status: 'error', name: '', region: '', flag: '' });
           } else {
-            const flagMap: Record<string, string> = { MM: '🇲🇲', ID: '🇮🇩', PH: '🇵🇭', MY: '🇲🇾', SG: '🇸🇬', TH: '🇹🇭', VN: '🇻🇳', GLOBAL: '🌐' };
+            const flagMap: Record<string, string> = {
+              MM: '🇲🇲', ID: '🇮🇩', PH: '🇵🇭', MY: '🇲🇾', SG: '🇸🇬',
+              TH: '🇹🇭', VN: '🇻🇳', BR: '🇧🇷', RU: '🇷🇺', TR: '🇹🇷', US: '🇺🇸', GLOBAL: '🌐',
+            };
             const regionCode = data.region?.toUpperCase() || 'GLOBAL';
             setIdCheckResult({ status: 'success', name: data.name, region: regionCode, flag: flagMap[regionCode] || '🌐' });
           }
@@ -542,7 +475,7 @@ export default function TopupPage() {
       `━━━━━━━━━━━━━━━━━━━━\n` +
       (opts.orderId ? `🆔 <b>Order ID :</b> <code>#${escapeHtml(opts.orderId)}</code>\n` : '') +
       `🎮 <b>Product :</b> ${escapeHtml(game.name)}\n` +
-      `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)} (<code>${escapeHtml(selectedPkg.id)}</code>)\n` +
+      `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)} (<code>${escapeHtml(extractOfferId(selectedPkg))}</code>)\n` +
       `👤 <b>Account :</b> <code>${escapeHtml(opts.account)}</code>\n` +
       `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
       `📧 <b>Customer :</b> ${escapeHtml(userEmail || 'Guest')}\n` +
@@ -732,7 +665,7 @@ export default function TopupPage() {
       if (shouldRunAutoApi) {
         const endpoint = isTelegramGame ? '/api/telegram/auto' : '/api/order';
         const fzrCategory = game.fzrCat || game.dbCat;
-        const fzrOffer = String(selectedPkg.offer_id || selectedPkg.card_id || selectedPkg.id || '');
+        const fzrOffer = extractOfferId(selectedPkg);
 
         const requestBody = isTelegramGame
           ? {
@@ -1049,7 +982,7 @@ export default function TopupPage() {
                               {pkg.name}
                             </div>
                             <div className={`text-[9px] md:text-[10px] mb-2 md:mb-3 ${isSelected ? 'text-[#F5F0DC]/90' : 'text-[#C3A9E0]/60'}`}>
-                              {pkg.bonus || (isGiftCardGame ? 'Instant Auto Code' : 'No bonus')}
+                              {pkg.bonus || (isGiftCardGame ? 'Instant Auto Code' : 'FZR Auto')}
                             </div>
                           </div>
                           <div className={`text-xs md:text-sm font-black mt-auto pt-2 border-t ${isSelected ? 'text-[#F5F0DC] border-white/30' : 'text-[#8ee3fc] border-[#C3A9E0]/20'}`}>
