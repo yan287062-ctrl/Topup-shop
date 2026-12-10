@@ -133,11 +133,9 @@ export default function TopupPage() {
   const mlbbGlobalPackages = [
     { id: 'mlbb_1', name: '55 Diamonds', price: 3461 }, { id: 'mlbb_2', name: '165 Diamonds', price: 10372 },
     { id: 'mlbb_3', name: '275 Diamonds', price: 16636 }, { id: 'mlbb_4', name: '565 Diamonds', price: 34160 },
-    { id: 'mlbb_5', name: 'Weekly Pass', price: 6600 }, { id: 'mlbb_6', name: 'Weekly Pass x 2', price: 13200 },
-    { id: 'mlbb_7', name: 'Weekly Pass x 3', price: 19800 }, { id: 'mlbb_8', name: 'Weekly Pass x 4', price: 26400 },
-    { id: 'mlbb_9', name: 'Weekly Pass x 5', price: 33000 }, { id: 'mlbb_10', name: 'Twilight Pass', price: 35712 },
+    { id: 'mlbb_5', name: 'Weekly Pass', price: 6600 }, { id: 'mlbb_10', name: 'Twilight Pass', price: 35712 },
     { id: 'mlbb_13', name: '86 Diamonds', price: 5457 }, { id: 'mlbb_14', name: '172 Diamonds', price: 10824 },
-    { id: 'mlbb_15', name: '257 Diamonds', price: 15678 }, { id: 'mlbb_16', name: '343 Diamonds', price: 21134 },
+    { id: 'mlbb_15', name: '257 Diamonds', price: 15678 },
   ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
 
   const mlbbBrazilPackages = [
@@ -320,7 +318,32 @@ export default function TopupPage() {
     id.includes('telegram') ||
     String(game?.dbCat || '').toLowerCase() === 'telegram';
 
-  const isManualOnlyGame = ['spotify', 'jump-jump-vpn', 'express-vpn'].includes(id);
+  const manualSlugs = [
+    'spotify',
+    'jump-jump-vpn',
+    'jumpjump',
+    'express-vpn',
+    'expressvpn',
+    'aniimo',
+    'discord',
+    'discord_global',
+    'appstore',
+    'app_store_itunes_us',
+    'netflix-us',
+    'netflix_us',
+    'roblox-global',
+    'roblox_global',
+    'roblox-id',
+    'roblox_id',
+    'robux-us',
+    'roblox_robux_us',
+    'minecraft',
+    'minecraft_minecoins',
+  ];
+
+  const isManualOnlyGame =
+    manualSlugs.includes(id) ||
+    manualSlugs.includes(String(game?.dbCat || '').toLowerCase());
 
   const [displayPackages, setDisplayPackages] = useState<any[]>(game ? game.packages : []);
 
