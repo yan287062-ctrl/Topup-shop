@@ -201,37 +201,37 @@ export default function TopupPage() {
   const discordPackages = [
     { id: 'discord_basic_1_month_subscription', name: 'Discord Basic: 1 Month', price: 20000 },
     { id: 'discord_nitro_1_month_subscription', name: 'Discord Nitro: 1 Month', price: 40000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const itunesUSPackages = [
     { id: '2_usd', name: '2 USD', price: 10000 },
     { id: '5_usd', name: '5 USD', price: 25000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const netflixUSPackages = [
     { id: '15_usd', name: '15 USD', price: 63000 },
     { id: '20_usd', name: '20 USD', price: 84000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const robloxGlobalPackages = [
-    { id: '50_robux', name: '50 Robux', price: 4000 },
-    { id: '100_robux', name: '100 Robux', price: 6500 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+    { id: '800_robux', name: '800 Robux', price: 40000 },
+    { id: '2000_robux', name: '2000 Robux', price: 100000 },
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const robloxIDPackages = [
     { id: '50000_idr', name: '50000 IDR', price: 11500 },
     { id: '100000_idr', name: '100000 IDR', price: 23000 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const robloxUSPackages = [
     { id: '50_robux', name: '50 Robux', price: 4000 },
     { id: '100_robux', name: '100 Robux', price: 7600 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const minecraftPackages = [
     { id: '330_minecoins', name: '330 Minecoins', price: 18600 },
     { id: '1720_minecoins', name: '1720 Minecoins', price: 36500 },
-  ].map((pkg) => ({ ...pkg, bonus: 'No bonus' }));
+  ].map((pkg) => ({ ...pkg, bonus: 'Instant Auto Code' }));
 
   const telegramPackages = [
     { id: 'tg_1', name: '50 Stars', price: 3552 },
@@ -282,13 +282,13 @@ export default function TopupPage() {
     'genshin-global': { name: 'Genshin Impact (Global)', sub: 'Global', img: '/genshin.jpg', packages: genshinGlobalPackages, inputType: 'genshin_global', dbCat: 'genshin_impact_global', fzrCat: 'genshin_impact_global' },
     'capcut': { name: 'CapCut', sub: 'Pro Subscription', img: '/capcut.jpg', packages: capcutPackages, inputType: 'capcut', dbCat: 'capcut', fzrCat: 'capcut' },
 
-    'discord': { name: 'Discord', sub: 'Global', img: '/discord.jpg', packages: discordPackages, inputType: 'email', dbCat: 'discord_global', fzrCat: 'discord_global' },
-    'appstore': { name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', packages: itunesUSPackages, inputType: 'email', dbCat: 'app_store_itunes_us', fzrCat: 'app_store_itunes_us' },
-    'netflix-us': { name: 'Netflix', sub: 'US Region', img: '/netflix-us.jpg', packages: netflixUSPackages, inputType: 'email', dbCat: 'netflix_us', fzrCat: 'netflix_us' },
-    'roblox-global': { name: 'Roblox (Global)', sub: 'Global', img: '/roblox-global.jpg', packages: robloxGlobalPackages, inputType: 'email', dbCat: 'roblox_global', fzrCat: 'roblox_global' },
-    'roblox-id': { name: 'Roblox (ID)', sub: 'ID Region', img: '/roblox.jpg', packages: robloxIDPackages, inputType: 'email', dbCat: 'roblox_id', fzrCat: 'roblox_id' },
-    'robux-us': { name: 'Roblox Robux (US)', sub: 'US Region', img: '/roblox.jpg', packages: robloxUSPackages, inputType: 'email', dbCat: 'roblox_robux_us', fzrCat: 'roblox_robux_us' },
-    'minecraft': { name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', packages: minecraftPackages, inputType: 'email', dbCat: 'minecraft_minecoins', fzrCat: 'minecraft_minecoins' },
+    'discord': { name: 'Discord', sub: 'Global', img: '/discord.jpg', packages: discordPackages, inputType: 'email', dbCat: 'discord_global', fzrCat: 'discord_global', isGiftCard: true },
+    'appstore': { name: 'App Store & iTunes', sub: 'US Region', img: '/appstore.jpg', packages: itunesUSPackages, inputType: 'email', dbCat: 'app_store_itunes_us', fzrCat: 'app_store_itunes_us', isGiftCard: true },
+    'netflix-us': { name: 'Netflix', sub: 'US Region', img: '/netflix-us.jpg', packages: netflixUSPackages, inputType: 'email', dbCat: 'netflix_us', fzrCat: 'netflix_us', isGiftCard: true },
+    'roblox-global': { name: 'Roblox (Global)', sub: 'Global', img: '/roblox-global.jpg', packages: robloxGlobalPackages, inputType: 'email', dbCat: 'roblox_global', fzrCat: 'roblox_global', isGiftCard: true },
+    'roblox-id': { name: 'Roblox (ID)', sub: 'ID Region', img: '/roblox.jpg', packages: robloxIDPackages, inputType: 'email', dbCat: 'roblox_id', fzrCat: 'roblox_id', isGiftCard: true },
+    'robux-us': { name: 'Roblox Robux (US)', sub: 'US Region', img: '/roblox.jpg', packages: robloxUSPackages, inputType: 'email', dbCat: 'roblox_robux_us', fzrCat: 'roblox_robux_us', isGiftCard: true },
+    'minecraft': { name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', packages: minecraftPackages, inputType: 'email', dbCat: 'minecraft_minecoins', fzrCat: 'minecraft_minecoins', isGiftCard: true },
 
     'telegram': { name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', packages: telegramPackages, inputType: 'username', dbCat: 'telegram', fzrCat: 'telegram' },
     'smile-coin': { name: 'Smile coin', sub: 'Instant Voucher Code', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
@@ -318,29 +318,9 @@ export default function TopupPage() {
     id.includes('telegram') ||
     String(game?.dbCat || '').toLowerCase() === 'telegram';
 
-  const manualSlugs = [
-    'spotify',
-    'jump-jump-vpn',
-    'jumpjump',
-    'express-vpn',
-    'expressvpn',
-    'aniimo',
-    'discord',
-    'discord_global',
-    'appstore',
-    'app_store_itunes_us',
-    'netflix-us',
-    'netflix_us',
-    'roblox-global',
-    'roblox_global',
-    'roblox-id',
-    'roblox_id',
-    'robux-us',
-    'roblox_robux_us',
-    'minecraft',
-    'minecraft_minecoins',
-  ];
+  const isGiftCardGame = Boolean(game?.isGiftCard);
 
+  const manualSlugs = ['spotify', 'jump-jump-vpn', 'jumpjump', 'express-vpn', 'expressvpn', 'aniimo'];
   const isManualOnlyGame =
     manualSlugs.includes(id) ||
     manualSlugs.includes(String(game?.dbCat || '').toLowerCase());
@@ -387,7 +367,8 @@ export default function TopupPage() {
           return;
         }
 
-        const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.fzrCat || game.dbCat)}`);
+        const typeQuery = game.isGiftCard ? '&type=giftcard' : '';
+        const liveRes = await fetch(`/api/order?category_id=${encodeURIComponent(game.fzrCat || game.dbCat)}${typeQuery}`);
         const { json: liveJson } = await safeParseResponse(liveRes);
         if (liveRes.ok && liveJson?.ok && Array.isArray(liveJson.packages) && liveJson.packages.length > 0) {
           setDisplayPackages(liveJson.packages);
@@ -506,6 +487,7 @@ export default function TopupPage() {
   const confirmOrder = async () => {
     setIsUploading(true);
     setAutoTopupNote('');
+    setIssuedCodes([]);
 
     const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
     const CHAT_ID = '1934339791';
@@ -750,7 +732,7 @@ export default function TopupPage() {
       if (shouldRunAutoApi) {
         const endpoint = isTelegramGame ? '/api/telegram/auto' : '/api/order';
         const fzrCategory = game.fzrCat || game.dbCat;
-        const fzrOffer = String(selectedPkg.offer_id || selectedPkg.id || '');
+        const fzrOffer = String(selectedPkg.offer_id || selectedPkg.card_id || selectedPkg.id || '');
 
         const requestBody = isTelegramGame
           ? {
@@ -759,18 +741,30 @@ export default function TopupPage() {
               item_name: selectedPkg.name,
               offer_id: fzrOffer,
             }
-          : {
-              order_id: newOrderId,
-              category_id: fzrCategory,
-              offer_id: fzrOffer,
-              player_id: userId,
-              zone_id: zoneId || '',
-              extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
-            };
+          : isGiftCardGame
+            ? {
+                order_id: newOrderId,
+                kind: 'giftcard',
+                category_id: fzrCategory,
+                card_id: fzrOffer,
+                offer_id: fzrOffer,
+                quantity: 1,
+                player_id: userId,
+              }
+            : {
+                order_id: newOrderId,
+                kind: 'topup',
+                category_id: fzrCategory,
+                offer_id: fzrOffer,
+                player_id: userId,
+                zone_id: zoneId || '',
+                extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
+              };
 
         let httpStatus = 0;
         let autoSucceeded = false;
         let providerRef = '';
+        let returnedCodes: string[] = [];
         let errorCode = '';
         let errorDetail = '';
 
@@ -793,6 +787,9 @@ export default function TopupPage() {
                 autoJson?.order?.id ||
                 ''
             );
+            if (Array.isArray(autoJson?.codes)) {
+              returnedCodes = autoJson.codes.filter((c: any) => typeof c === 'string' && c.trim());
+            }
           } else {
             errorCode = String(autoJson?.code || '');
             errorDetail =
@@ -810,30 +807,40 @@ export default function TopupPage() {
         }
 
         if (autoSucceeded) {
-          // Mark order as DONE immediately so Admin Auto Fill is never needed
           if (newOrderId) {
             await supabase
               .from('orders')
               .update({
                 status: 'done',
-                ...(isTelegramGame && providerRef ? { zone_id: providerRef } : {}),
+                ...(returnedCodes.length > 0
+                  ? { zone_id: returnedCodes.join(' | ') }
+                  : isTelegramGame && providerRef
+                    ? { zone_id: providerRef }
+                    : {}),
               })
               .eq('id', newOrderId);
           }
 
-          // Send Transaction Receipt to Telegram Bot automatically
           await sendTelegramText(
             buildReceiptHtml({
               orderId: newOrderId || 'N/A',
               providerRef,
               account: targetAcc,
+              extraLine:
+                returnedCodes.length > 0
+                  ? `🎟️ <b>Codes Issued :</b> ${returnedCodes.length} code(s)`
+                  : undefined,
             })
           );
 
+          if (returnedCodes.length > 0) {
+            setIssuedCodes(returnedCodes);
+          }
+
           setAutoTopupNote(
             providerRef
-              ? `⚡ Auto Top-up စနစ်ဖြင့် အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ! (Ref: ${providerRef})`
-              : '⚡ Auto Top-up စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!'
+              ? `⚡ Auto စနစ်ဖြင့် အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ! (Ref: ${providerRef})`
+              : '⚡ Auto စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!'
           );
           setShowPaymentModal(false);
           setOrderSuccess(true);
@@ -871,7 +878,7 @@ export default function TopupPage() {
         );
 
         alert(
-          `❌ Auto Top-up မအောင်မြင်ပါ\n(${errorDetail})\n\n` +
+          `❌ Auto Order မအောင်မြင်ပါ\n(${errorDetail})\n\n` +
             (refunded
               ? '✅ သင့် Wallet လက်ကျန်ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
               : '⚠️ ကျေးဇူးပြု၍ Admin ထံ ဆက်သွယ်ပေးပါ။')
@@ -1042,7 +1049,7 @@ export default function TopupPage() {
                               {pkg.name}
                             </div>
                             <div className={`text-[9px] md:text-[10px] mb-2 md:mb-3 ${isSelected ? 'text-[#F5F0DC]/90' : 'text-[#C3A9E0]/60'}`}>
-                              {pkg.bonus || 'No bonus'}
+                              {pkg.bonus || (isGiftCardGame ? 'Instant Auto Code' : 'No bonus')}
                             </div>
                           </div>
                           <div className={`text-xs md:text-sm font-black mt-auto pt-2 border-t ${isSelected ? 'text-[#F5F0DC] border-white/30' : 'text-[#8ee3fc] border-[#C3A9E0]/20'}`}>
@@ -1177,8 +1184,8 @@ export default function TopupPage() {
                           ? 'Note / Smile Account (Optional)'
                           : isTelegramGame
                             ? 'Telegram Username (@username)'
-                            : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
-                              ? 'Email Address'
+                            : isGiftCardGame
+                              ? 'Email Address (For Receipt / Backup)'
                               : 'Account ID / Email'}{' '}
                         {id !== 'smile-coin' && <span className="text-[#8ee3fc]">*</span>}
                       </label>
@@ -1189,8 +1196,8 @@ export default function TopupPage() {
                             ? 'ဝယ်ယူပြီးသည်နှင့် Voucher Code တန်းပေါ်လာပါမည် (Optional)'
                             : isTelegramGame
                               ? 'Enter Telegram Username (e.g. @painggyi)'
-                              : ['Discord', 'App Store & iTunes', 'Netflix', 'Roblox', 'Minecraft'].some(n => game.name.includes(n))
-                                ? 'Enter your email to receive code'
+                              : isGiftCardGame
+                                ? 'Wallet ဖြင့်ဝယ်ပါက Code တန်းပေါ်လာပါမည် (Email ထည့်ထားပါ)'
                                 : 'Enter Player ID, Username, or Email'
                         }
                         className={glassInput}
@@ -1230,9 +1237,11 @@ export default function TopupPage() {
                     <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">
                       {id === 'smile-coin'
                         ? 'Instant Auto-Code delivery via Website Wallet'
-                        : isManualOnlyGame
-                          ? 'Admin မှ မိနစ်ပိုင်းအတွင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်'
-                          : 'Wallet ဖြင့်ဝယ်ပါက Auto Top-up တန်းဝင်ပါမည်'}
+                        : isGiftCardGame
+                          ? 'Wallet ဖြင့်ဝယ်ပါက Voucher Code / Link ချက်ချင်းတန်းပေါ်လာပါမည်'
+                          : isManualOnlyGame
+                            ? 'Admin မှ မိနစ်ပိုင်းအတွင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်'
+                            : 'Wallet ဖြင့်ဝယ်ပါက Auto Top-up တန်းဝင်ပါမည်'}
                     </p>
                   </div>
                 </div>
@@ -1432,7 +1441,7 @@ export default function TopupPage() {
             {issuedCodes.length > 0 ? (
               <div className="my-4 bg-[#191252]/85 border border-[#4C9AB2]/50 rounded-2xl p-4 text-left relative z-10">
                 <p className="text-[#8ee3fc] text-[10px] font-black uppercase tracking-wider mb-2">
-                  🎟️ Your Smile Coin Voucher Code:
+                  🎟️ Your {game.name} Voucher Code:
                 </p>
                 {issuedCodes.map((c, idx) => (
                   <div key={idx} className="bg-[#281E76]/90 border border-[#C3A9E0]/35 rounded-xl px-3 py-2.5 font-mono text-xs md:text-sm font-black text-[#F5F0DC] break-all select-all mb-2">
@@ -1449,6 +1458,9 @@ export default function TopupPage() {
                 >
                   {copiedCode ? 'Copied Code ✓' : 'Copy Voucher Code'}
                 </button>
+                <p className="text-[#C3A9E0]/70 text-[10px] mt-2 text-center">
+                  Code ကို Copy ကူးသိမ်းထားပါ (Order History တွင်လည်း ပြန်ကြည့်နိုင်ပါသည်)
+                </p>
               </div>
             ) : (
               <p className="text-[#C3A9E0]/80 text-xs mb-6 relative z-10">
