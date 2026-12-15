@@ -92,13 +92,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const { data: cfg } = await supabaseAdmin
-        .from('game_prices')
-        .select('price, base_usd')
-        .eq('id', '__pricing_config__')
-        .maybeSingle();
-
-      const rateMmk = Number(cfg?.price) > 1000 ? Number(cfg.price) : 4500;
+      const { data: cfg } = await supabaseAdmin.from('game_prices').select('price, base_usd').eq('id', '__pricing_config__').maybeSingle();
+      const cfgPrice = cfg ? Number(cfg.price) : 0;
+      const rateMmk = cfgPrice > 1000 ? cfgPrice : 4500;
       const unitUsd = Number(foundProd.price);
       const minServerUnitMmk = Math.ceil((unitUsd * rateMmk * 1.02) / 100) * 100;
       const clientUnitMmk = Number(sellPriceMmk) || 0;
@@ -206,3 +202,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: err.message || 'Server Error' }, { status: 500, headers: corsHeaders });
   }
 }
+
