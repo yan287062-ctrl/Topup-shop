@@ -1,43 +1,41 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import {
-  createJcplayOrder,
-  queryJcplayOrder,
-} from '../../../../lib/jcplay';
+﻿import { NextRequest, NextResponse } from 'next/server';
+import { createJcplayOrder, queryJcplayOrder } from '../../../../lib/jcplay';
+import { checkStoreGuards, getServiceSupabase, isValidInternalAdmin } from '../../../../lib/server-supabase';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const ALLOWED_ORIGINS = new Set([
+  'https://painggyishop.cyou',
+  'https://www.painggyishop.cyou',
+  'https://admin.painggyishop.cyou',
+]);
 
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+function getCorsHeaders(req: NextRequest) {
+  const origin = req.headers.get('origin') || '';
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://painggyishop.cyou';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-internal-secret',
+  };
+}
 
-const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
-const CHAT_ID = '1934339791';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: corsHeaders });
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getCorsHeaders(req) });
 }
 
 export async function POST(req: NextRequest) {
+  const corsHeaders = getCorsHeaders(req);
   try {
     const body = await req.json();
+    const isInternalAdmin = isValidInternalAdmin(req);
 
-    // Order Status Query Action
+    // Order Status Query Action (Admin-only via x-internal-secret)
     if (body?.action === 'query' && body?.orderId) {
+      if (!isInternalAdmin) {
+        return NextResponse.json({ ok: false, error: 'Unauthorized query' }, { status: 403, headers: corsHeaders });
+      }
       const qRes = await queryJcplayOrder(String(body.orderId).trim());
       return NextResponse.json(
-        {
-          ok: qRes.status === 200,
-          status: qRes.status,
-          data: qRes.data,
-        },
+        { ok: qRes.status === 200, status: qRes.status, data: qRes.data },
         { status: qRes.status === 200 ? 200 : 502, headers: corsHeaders }
       );
     }
@@ -53,64 +51,98 @@ export async function POST(req: NextRequest) {
       adminDirect = false,
     } = body;
 
-    if (!userEmail || !productid || (!adminDirect && !sellPriceMmk)) {
+    // BLOCK unauthorized adminDirect backdoor
+    if (adminDirect && !isInternalAdmin) {
       return NextResponse.json(
-        { ok: false, error: 'အချက်အလက် မပြည့်စုံပါ။' },
-        { status: 400, headers: corsHeaders }
+        { ok: false, error: 'Forbidden: Unauthorized adminDirect request' },
+        { status: 403, headers: corsHeaders }
       );
     }
 
-    const cleanEmail = String(userEmail).trim();
-    const orderQty = Math.max(1, Number(qty) || 1);
-    const totalPriceMmk = (Number(sellPriceMmk) || 0) * orderQty;
+    if (!userEmail || !productid) {
+      return NextResponse.json({ ok: false, error: 'Missing required fields' }, { status: 400, headers: corsHeaders });
+    }
+
+    const cleanEmail = String(userEmail).trim().toLowerCase();
+    const orderQty = Math.min(20, Math.max(1, Math.floor(Number(qty) || 1)));
+    const supabaseAdmin = getServiceSupabase();
+
+    if (!adminDirect) {
+      const guard = await checkStoreGuards(cleanEmail, accountInfo);
+      if (guard.blocked) {
+        return NextResponse.json({ ok: false, error: guard.error }, { status: guard.status, headers: corsHeaders });
+      }
+    }
+
+    // SERVER-SIDE PRICE VERIFICATION (Never trust client sellPriceMmk)
+    let totalPriceMmk = Math.max(0, Number(sellPriceMmk) || 0) * orderQty;
+    if (!adminDirect) {
+      const priceRes = await fetch(
+        `${req.nextUrl.origin}/api/jcplay/prices?product=${encodeURIComponent(String(product))}`,
+        { cache: 'no-store' }
+      );
+      const priceJson = await priceRes.json().catch(() => null);
+      const prodList: any[] = priceJson?.listRes?.data?.product || [];
+      const foundProd = prodList.find((p: any) => String(p.id) === String(productid));
+
+      if (!foundProd || !Number(foundProd.price)) {
+        return NextResponse.json(
+          { ok: false, error: 'Invalid product package or live price unavailable' },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+
+      const { data: cfg } = await supabaseAdmin
+        .from('game_prices')
+        .select('price, base_usd')
+        .eq('id', '__pricing_config__')
+        .maybeSingle();
+
+      const rateMmk = Number(cfg?.price) > 1000 ? Number(cfg.price) : 4500;
+      const unitUsd = Number(foundProd.price);
+      const minServerUnitMmk = Math.ceil((unitUsd * rateMmk * 1.02) / 100) * 100;
+      const clientUnitMmk = Number(sellPriceMmk) || 0;
+      const safeUnitMmk = Math.max(minServerUnitMmk, clientUnitMmk);
+      totalPriceMmk = safeUnitMmk * orderQty;
+    }
 
     let currentBalance = 0;
     let newBalance = 0;
 
-    // Admin Direct Order မဟုတ်မှသာ Users Wallet စစ်ဆေးပြီး ငွေဖြတ်မည်
     if (!adminDirect) {
-      const { data: walletList, error: walletErr } = await supabaseAdmin
+      const { data: walletRow, error: walletErr } = await supabaseAdmin
         .from('users_wallet')
         .select('balance')
-        .ilike('email', cleanEmail);
+        .ilike('email', cleanEmail)
+        .maybeSingle();
 
       if (walletErr) {
-        return NextResponse.json(
-          { ok: false, error: 'Database Error: ' + walletErr.message },
-          { status: 500, headers: corsHeaders }
-        );
+        return NextResponse.json({ ok: false, error: 'Database Error' }, { status: 500, headers: corsHeaders });
+      }
+      if (!walletRow) {
+        return NextResponse.json({ ok: false, error: 'Wallet account not found. Please top up first.' }, { status: 400, headers: corsHeaders });
       }
 
-      if (!walletList || walletList.length === 0) {
-        return NextResponse.json(
-          { ok: false, error: 'Wallet အကောင့် မတွေ့ပါ။ ငွေအရင်ဖြည့်ပါ။' },
-          { status: 400, headers: corsHeaders }
-        );
-      }
-
-      currentBalance = Number(walletList[0].balance || 0);
+      currentBalance = Number(walletRow.balance || 0);
       if (currentBalance < totalPriceMmk) {
-        return NextResponse.json(
-          { ok: false, error: 'သင့် Wallet တွင် ငွေလုံလောက်မှု မရှိပါ။' },
-          { status: 400, headers: corsHeaders }
-        );
+        return NextResponse.json({ ok: false, error: 'Insufficient wallet balance.' }, { status: 400, headers: corsHeaders });
       }
 
+      // Atomic conditional balance deduction (prevents race condition double-spend)
       newBalance = currentBalance - totalPriceMmk;
-      const { error: deductErr } = await supabaseAdmin
+      const { data: deducted, error: deductErr } = await supabaseAdmin
         .from('users_wallet')
         .update({ balance: newBalance })
-        .ilike('email', cleanEmail);
+        .ilike('email', cleanEmail)
+        .eq('balance', currentBalance)
+        .select('balance')
+        .maybeSingle();
 
-      if (deductErr) {
-        return NextResponse.json(
-          { ok: false, error: 'ငွေဖြတ်ရာတွင် အမှားဖြစ်နေပါသည်: ' + deductErr.message },
-          { status: 500, headers: corsHeaders }
-        );
+      if (deductErr || !deducted) {
+        return NextResponse.json({ ok: false, error: 'Balance changed, please retry.' }, { status: 409, headers: corsHeaders });
       }
     }
 
-    // JCPlay API မှ Code ဝယ်ယူခြင်း
     const reqId = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     let jcRes = await createJcplayOrder({
       product,
@@ -126,32 +158,18 @@ export async function POST(req: NextRequest) {
       jcRes = await queryJcplayOrder(reqId);
     }
 
-    // JCPlay မအောင်မြင်ပါက Wallet ငွေပြန်အမ်းခြင်း (Auto Refund)
     if (jcRes.status !== 200 || !jcRes.data?.codes?.length) {
       if (!adminDirect) {
-        await supabaseAdmin
-          .from('users_wallet')
-          .update({ balance: currentBalance })
-          .ilike('email', cleanEmail);
+        await supabaseAdmin.from('users_wallet').update({ balance: currentBalance }).ilike('email', cleanEmail);
       }
-
       return NextResponse.json(
-        {
-          ok: false,
-          error:
-            jcRes.data?.message ||
-            (adminDirect
-              ? 'JCPlay မှ Code ထုတ်ယူ၍ မရပါ။'
-              : 'JCPlay မှ Code ထုတ်ယူ၍ မရပါ (Wallet ငွေပြန်အမ်းပြီးပါပြီ)။'),
-          detail: jcRes.data,
-        },
+        { ok: false, error: jcRes.data?.message || 'JCPlay order failed (wallet refunded)', detail: jcRes.data },
         { status: 502, headers: corsHeaders }
       );
     }
 
     const codes: string[] = jcRes.data.codes;
     const codesText = codes.join('\n');
-    const costUsd = Number(jcRes.data.price || 0);
 
     const { data: orderInsert } = await supabaseAdmin
       .from('orders')
@@ -164,7 +182,7 @@ export async function POST(req: NextRequest) {
           price: totalPriceMmk,
           payment_method: adminDirect ? 'admin_direct' : 'wallet',
           slip_url: null,
-          status: 'completed',
+          status: 'done',
           user_email: cleanEmail,
         },
       ])
@@ -172,38 +190,19 @@ export async function POST(req: NextRequest) {
 
     const dbOrderId = orderInsert?.[0]?.id || reqId;
 
-    const tgText =
-      `✅ <b>SC Coin Auto-Order အောင်မြင်ပါသည် (#${dbOrderId})</b>\n\n` +
-      `👤 <b>ဝယ်သူ:</b> ${cleanEmail}\n` +
-      `📦 <b>Package:</b> ${itemName || productid} (x${orderQty})\n` +
-      `💵 <b>ရောင်းဈေး:</b> ${totalPriceMmk.toLocaleString()} Ks\n` +
-      `📉 <b>အရင်း (USD):</b> $${costUsd}\n` +
-      `🎟️ <b>Code:</b> <code>${codesText}</code>`;
+    const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+    if (botToken && chatId) {
+      const tgText = `<b>SC Coin Auto-Order (#${dbOrderId})</b>\nUser: ${cleanEmail}\nAmount: ${totalPriceMmk.toLocaleString()} Ks\nCode: <code>${codesText}</code>`;
+      fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: tgText, parse_mode: 'HTML' }),
+      }).catch(() => {});
+    }
 
-    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: CHAT_ID,
-        text: tgText,
-        parse_mode: 'HTML',
-      }),
-    }).catch(() => {});
-
-    return NextResponse.json(
-      {
-        ok: true,
-        orderId: dbOrderId,
-        requestId: reqId,
-        codes,
-        newBalance,
-      },
-      { headers: corsHeaders }
-    );
+    return NextResponse.json({ ok: true, orderId: dbOrderId, requestId: reqId, codes, newBalance }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json(
-      { ok: false, error: err.message || 'Server Error' },
-      { status: 500, headers: corsHeaders }
-    );
+    return NextResponse.json({ ok: false, error: err.message || 'Server Error' }, { status: 500, headers: corsHeaders });
   }
 }
