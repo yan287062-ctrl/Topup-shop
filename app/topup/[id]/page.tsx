@@ -1553,14 +1553,16 @@ export default function TopupPage() {
                             : 'bg-[#241C61]/85 border border-[#C3A9E0]/20 hover:border-[#C3A9E0]/55'
                         }`}
                       >
-                        <div className="w-11 h-11 flex items-center justify-center">`n                          <img`n                            src="/wallet-clean.png"`n                            alt="Wallet"
-                            className="w-full h-full object-contain"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              e.currentTarget.parentElement!.innerHTML = '<span class="text-[#191252] font-black text-xs">PG</span>';
-                            }}
-                          />
-                        </div>
+                        <div className="w-11 h-11 flex items-center justify-center">
+  <img
+    src="/wallet-clean.png"
+    alt="Wallet"
+    className="w-full h-full object-contain"
+    onError={(e) => {
+      e.currentTarget.src = '/painggyi-logo-clear.png';
+    }}
+  />
+</div>
                         <span className="text-[11px] font-bold text-white">Paing Gyi Wallet</span>
                         <span className="text-[10px] font-semibold text-emerald-300">Free admin</span>
                       </button>
