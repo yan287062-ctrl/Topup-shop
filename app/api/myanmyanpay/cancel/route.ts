@@ -7,23 +7,25 @@ export const runtime = 'nodejs';
 export async function POST(request: Request) {
   try {
     const user = await getAuthenticatedUser(request);
-    if (!user) {
-      return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const orderId = String(body?.orderId || '').trim();
+    const clientToken = String(body?.clientToken || '').trim();
+
     if (!orderId) {
       return NextResponse.json({ ok: false, error: 'orderId is required' }, { status: 400 });
     }
+    if (!user && !clientToken) {
+      return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+    }
 
     const supabase = getServiceSupabase();
-    const { data: tx } = await supabase
-      .from('mmpay_transactions')
-      .select('*')
-      .eq('order_id', orderId)
-      .eq('user_email', user.email)
-      .maybeSingle();
+    let q = supabase.from('mmpay_transactions').select('*').eq('order_id', orderId);
+    if (clientToken) {
+      q = q.eq('client_token', clientToken);
+    } else if (user) {
+      q = q.eq('user_email', user.email);
+    }
+    const { data: tx } = await q.maybeSingle();
 
     if (!tx) {
       return NextResponse.json({ ok: false, error: 'Transaction not found' }, { status: 404 });

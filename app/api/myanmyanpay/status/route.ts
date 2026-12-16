@@ -1,40 +1,45 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, getServiceSupabase } from '../../../../lib/server-supabase';
-import { createMMPayClient, finalizeSuccessPayment } from '../../../../lib/mmpay';
+import { createMMPayClient, finalizeDirectOrderPayment, finalizeSuccessPayment } from '../../../../lib/mmpay';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
     const user = await getAuthenticatedUser(request);
-    if (!user) {
+    const { searchParams } = new URL(request.url);
+    const requestedOrderId = searchParams.get('orderId')?.trim();
+    const clientToken = searchParams.get('clientToken')?.trim();
+    const txTypeFilter = searchParams.get('txType')?.trim();
+    const supabase = getServiceSupabase();
+
+    if (!user && !(requestedOrderId && clientToken)) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const requestedOrderId = searchParams.get('orderId')?.trim();
-    const supabase = getServiceSupabase();
-
     let tx: any = null;
     if (requestedOrderId) {
-      const { data } = await supabase
-        .from('mmpay_transactions')
-        .select('*')
-        .eq('order_id', requestedOrderId)
-        .eq('user_email', user.email)
-        .maybeSingle();
+      let q = supabase.from('mmpay_transactions').select('*').eq('order_id', requestedOrderId);
+      if (clientToken) {
+        q = q.eq('client_token', clientToken);
+      } else if (user) {
+        q = q.eq('user_email', user.email);
+      }
+      const { data } = await q.maybeSingle();
       tx = data;
-    } else {
-      // Restore active pending order on page reload (Compliance UX 02)
-      const { data } = await supabase
+    } else if (user) {
+      let q = supabase
         .from('mmpay_transactions')
         .select('*')
         .eq('user_email', user.email)
         .eq('status', 'PENDING')
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(1);
+      if (txTypeFilter) {
+        q = q.eq('tx_type', txTypeFilter);
+      }
+      const { data } = await q.maybeSingle();
       tx = data;
     }
 
@@ -42,7 +47,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ ok: true, payment: null });
     }
 
-    // If still PENDING, verify live status with MyanMyanPay as backup to webhook
+    let fulfillmentResult = tx.fulfillment_result || null;
+
     if (tx.status === 'PENDING') {
       const isExpired = new Date(tx.expires_at).getTime() <= Date.now();
       if (isExpired) {
@@ -58,7 +64,12 @@ export async function GET(request: Request) {
           const remoteStatus = String(remote?.status || '').toUpperCase();
 
           if (remoteStatus === 'SUCCESS') {
-            await finalizeSuccessPayment(tx.order_id, remote?.transactionRefId, remote?.vendor);
+            if (tx.tx_type === 'direct_order') {
+              const res = await finalizeDirectOrderPayment(tx.order_id, remote?.transactionRefId, remote?.vendor);
+              fulfillmentResult = res?.fulfillmentResult || fulfillmentResult;
+            } else {
+              await finalizeSuccessPayment(tx.order_id, remote?.transactionRefId, remote?.vendor);
+            }
             tx.status = 'SUCCESS';
             tx.credited = true;
           } else if (remoteStatus === 'FAILED' || remoteStatus === 'CANCELLED' || remoteStatus === 'EXPIRED') {
@@ -72,16 +83,24 @@ export async function GET(request: Request) {
       }
     }
 
+    const fee = Number(tx.fee || 0);
+    const totalAmount = Number(tx.total_amount || Number(tx.amount) + fee);
+
     return NextResponse.json({
       ok: true,
       payment: {
         orderId: tx.order_id,
+        txType: tx.tx_type || 'wallet',
         amount: tx.amount,
+        fee,
+        totalAmount,
         currency: 'MMK',
         qr: tx.qr_string,
         status: tx.status,
         credited: Boolean(tx.credited),
         expiresAt: tx.expires_at,
+        clientToken: tx.client_token || undefined,
+        fulfillmentResult,
       },
     });
   } catch (err: any) {

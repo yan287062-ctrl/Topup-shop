@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createMMPayClient, finalizeSuccessPayment } from '../../../../lib/mmpay';
+import { createMMPayClient, finalizeDirectOrderPayment, finalizeSuccessPayment } from '../../../../lib/mmpay';
 import { getServiceSupabase } from '../../../../lib/server-supabase';
 
 export const runtime = 'nodejs';
@@ -59,10 +59,20 @@ export async function POST(request: Request) {
     const status = String(eventType || parsed?.status || '').toUpperCase();
 
     if (orderId) {
+      const supabase = getServiceSupabase();
       if (status === 'SUCCESS') {
-        await finalizeSuccessPayment(orderId, parsed?.transactionRefId, parsed?.vendor);
+        const { data: txRow } = await supabase
+          .from('mmpay_transactions')
+          .select('tx_type')
+          .eq('order_id', orderId)
+          .maybeSingle();
+
+        if (txRow?.tx_type === 'direct_order') {
+          await finalizeDirectOrderPayment(orderId, parsed?.transactionRefId, parsed?.vendor);
+        } else {
+          await finalizeSuccessPayment(orderId, parsed?.transactionRefId, parsed?.vendor);
+        }
       } else if (['FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED'].includes(status)) {
-        const supabase = getServiceSupabase();
         await supabase
           .from('mmpay_transactions')
           .update({ status, updated_at: new Date().toISOString() })
