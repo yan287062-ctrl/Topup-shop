@@ -1,12 +1,16 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import Navbar from '../../../components/Navbar';
 import BottomNav from '../../../components/BottomNav';
 import CelestialBackground from '../../../components/CelestialBackground';
+import MyanMyanPayQRCard, { ActiveMMQRPayment } from '../../../components/MyanMyanPayQRCard';
+import { calculateMmqrFee, getMmqrFeeLabel } from '../../../lib/mmpay-config';
 import { useParams } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
+
+const DIRECT_MMQR_STORAGE_KEY = 'pg_active_mmpay_direct_tx';
 
 function formatSlugTitle(slug: string): string {
   return String(slug || '')
@@ -87,6 +91,14 @@ async function safeParseResponse(res: Response) {
   return { rawText, json };
 }
 
+function classifyPackageGroup(pkg: any): 'pass' | 'bundle' | 'double' | 'instant' {
+  const name = `${pkg?.name || ''} ${pkg?.bonus || ''}`.toLowerCase();
+  if (name.includes('double') || name.includes('2x') || name.includes('first recharge')) return 'double';
+  if (name.includes('pass') || name.includes('weekly') || name.includes('twilight') || name.includes('starlight') || name.includes('membership')) return 'pass';
+  if (name.includes('bundle') || name.includes('pack') || name.includes('box') || name.includes('coupon')) return 'bundle';
+  return 'instant';
+}
+
 export default function TopupPage() {
   const params = useParams();
   const rawId = decodeURIComponent((params?.id as string) || '');
@@ -99,16 +111,27 @@ export default function TopupPage() {
   const [serverField, setServerField] = useState('Global');
 
   const [selectedPkg, setSelectedPkg] = useState<any>(null);
-  const [paymentMethod, setPaymentMethod] = useState('');
+  const [pkgTab, setPkgTab] = useState<'all' | 'instant' | 'double' | 'bundle' | 'pass'>('all');
+  const [sortOrder, setSortOrder] = useState<'default' | 'low' | 'high'>('default');
+  const [paymentTab, setPaymentTab] = useState<'direct' | 'wallet'>(id === 'smile-coin' ? 'wallet' : 'direct');
+  const [paymentMethod, setPaymentMethod] = useState<string>(id === 'smile-coin' ? 'wallet' : '');
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [userEmail, setUserEmail] = useState('');
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [autoTopupNote, setAutoTopupNote] = useState('');
   const [isLoadingPrices, setIsLoadingPrices] = useState(true);
   const [orderCount, setOrderCount] = useState(0);
+
+  // Direct MMQR state
+  const [activeDirectMmqr, setActiveDirectMmqr] = useState<(ActiveMMQRPayment & { summaryTitle?: string }) | null>(null);
+  const [mmqrGenerating, setMmqrGenerating] = useState(false);
+  const [mmqrCancelling, setMmqrCancelling] = useState(false);
+  const [mmqrError, setMmqrError] = useState('');
 
   const [issuedCodes, setIssuedCodes] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -121,17 +144,92 @@ export default function TopupPage() {
     flag: '',
   });
 
-  const checkTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const checkTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const saveDirectMmqrCache = (payment: (ActiveMMQRPayment & { summaryTitle?: string }) | null) => {
+    try {
+      if (payment && payment.status === 'PENDING') {
+        localStorage.setItem(DIRECT_MMQR_STORAGE_KEY, JSON.stringify(payment));
+      } else {
+        localStorage.removeItem(DIRECT_MMQR_STORAGE_KEY);
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user?.email) {
         setUserEmail(session.user.email);
+        setAccessToken(session.access_token || null);
+        const { data: balRow } = await supabase
+          .from('users_wallet')
+          .select('balance')
+          .ilike('email', session.user.email)
+          .maybeSingle();
+        setWalletBalance(balRow ? Number(balRow.balance || 0) : 0);
       }
     };
     fetchUser();
   }, []);
+
+  // Restore active pending Direct MMQR after refresh (Compliance UX 02 & 04)
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(DIRECT_MMQR_STORAGE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.orderId && parsed?.clientToken && new Date(parsed.expiresAt).getTime() > Date.now()) {
+          setActiveDirectMmqr(parsed);
+        } else {
+          localStorage.removeItem(DIRECT_MMQR_STORAGE_KEY);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Auto-close Direct MMQR modal when paid (Compliance UX 01)
+  const pollDirectMmqr = useCallback(async () => {
+    if (!activeDirectMmqr || activeDirectMmqr.status !== 'PENDING' || !activeDirectMmqr.clientToken) return;
+    try {
+      const url = `/api/myanmyanpay/status?orderId=${encodeURIComponent(activeDirectMmqr.orderId)}&clientToken=${encodeURIComponent(activeDirectMmqr.clientToken)}`;
+      const headers: Record<string, string> = {};
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      const res = await fetch(url, { headers, cache: 'no-store' });
+      const data = await res.json();
+      const status = data?.payment?.status;
+
+      if (status === 'SUCCESS') {
+        const fr = data?.payment?.fulfillmentResult || {};
+        setActiveDirectMmqr(null);
+        saveDirectMmqrCache(null);
+        if (Array.isArray(fr.codes) && fr.codes.length > 0) {
+          setIssuedCodes(fr.codes);
+        }
+        setAutoTopupNote(
+          fr.note || '⚡ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ! အော်ဒါကို အလိုအလျောက် ဖြည့်သွင်းပေးပြီးပါပြီ။'
+        );
+        setOrderSuccess(true);
+      } else if (status === 'EXPIRED' || status === 'CANCELLED' || status === 'FAILED') {
+        setActiveDirectMmqr(null);
+        saveDirectMmqrCache(null);
+        setMmqrError(`Payment ${status.toLowerCase()}. Please try again.`);
+      }
+    } catch {}
+  }, [activeDirectMmqr, accessToken]);
+
+  useEffect(() => {
+    if (!activeDirectMmqr || activeDirectMmqr.status !== 'PENDING') return;
+    const poll = setInterval(pollDirectMmqr, 3000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pollDirectMmqr();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [activeDirectMmqr, pollDirectMmqr]);
 
   const adminAccounts: Record<string, { name: string; phone: string }> = {
     kpay: { name: 'Paing Gyi', phone: '09755008854' },
@@ -163,8 +261,6 @@ export default function TopupPage() {
     { id: 'sp2', name: '3m - Individual', bonus: 'Individual Plan', price: 33000 },
   ];
 
-  
-  
   const gameConfigs: Record<string, any> = {
     // Mobile Legends (All Servers)
     'mobile-legends': { name: 'Mobile Legends', sub: 'Global Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_global', fzrCat: 'mobile_legends_global' },
@@ -215,7 +311,8 @@ export default function TopupPage() {
     'telegram': { name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', packages: telegramPackages, inputType: 'username', dbCat: 'telegram', fzrCat: 'telegram' },
     'smile-coin': { name: 'Smile coin', sub: 'Instant Voucher Code', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
     'aniimo': { name: 'Aniimo', sub: 'Global', img: '/Aniimo.jpg', packages: aniimoPackages, inputType: 'pubg', dbCat: 'aniimo', fzrCat: 'aniimo' },
-    'spotify': { name: 'Spotify Premium', sub: 'Music Subscription', img: '/Spotify.jpg', packages: spotifyPackages, inputType: 'email', dbCat: 'spotify' },  };
+    'spotify': { name: 'Spotify Premium', sub: 'Music Subscription', img: '/Spotify.jpg', packages: spotifyPackages, inputType: 'email', dbCat: 'spotify' },
+  };
 
   const game =
     gameConfigs[id] ||
@@ -339,29 +436,61 @@ export default function TopupPage() {
     return () => { if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current); };
   }, [userId, zoneId, game?.inputType]);
 
-  const paymentMethods = [
-    { id: 'kpay', name: 'KBZ Pay', img: '/kpay.png' },
-    { id: 'wave', name: 'Wave Pay', img: '/wave.png' },
-    { id: 'ayapay', name: 'AYA Pay', img: '/ayapay.png' },
-    { id: 'uabpay', name: 'UAB Pay', img: '/uabpay.png' },
-    { id: 'wallet', name: 'Wallet', img: '/wallet.png' },
+  // Package Filter Tabs & Sorting
+  const availablePkgTabs = useMemo(() => {
+    const counts = { instant: 0, double: 0, bundle: 0, pass: 0 };
+    displayPackages.forEach((p) => {
+      counts[classifyPackageGroup(p)] += 1;
+    });
+    const tabs: { id: 'all' | 'instant' | 'double' | 'bundle' | 'pass'; label: string }[] = [
+      { id: 'all', label: 'Top Up Instant' },
+    ];
+    if (counts.double > 0) tabs.push({ id: 'double', label: 'Double Diamond' });
+    if (counts.bundle > 0) tabs.push({ id: 'bundle', label: 'Bundles' });
+    if (counts.pass > 0) tabs.push({ id: 'pass', label: 'Pass' });
+    return tabs;
+  }, [displayPackages]);
+
+  const filteredPackages = useMemo(() => {
+    const list =
+      pkgTab === 'all'
+        ? [...displayPackages]
+        : displayPackages.filter((p) => classifyPackageGroup(p) === pkgTab);
+    if (sortOrder === 'low') list.sort((a, b) => Number(a.price) - Number(b.price));
+    if (sortOrder === 'high') list.sort((a, b) => Number(b.price) - Number(a.price));
+    return list;
+  }, [displayPackages, pkgTab, sortOrder]);
+
+  // Direct Payment Methods (KPay, Wave, UAB, AYA + MMQR)
+  const directPaymentMethods = [
+    { id: 'kpay', name: 'KBZ Pay', feeLabel: 'Free admin', img: '/kpay.png' },
+    { id: 'wave', name: 'Wave Pay', feeLabel: 'Free admin', img: '/wave.png' },
+    { id: 'uabpay', name: 'UAB Pay', feeLabel: 'Free admin', img: '/uabpay.png' },
+    { id: 'ayapay', name: 'AYA Pay', feeLabel: 'Free admin', img: '/ayapay.png' },
+    { id: 'mmqr', name: 'MMQR', feeLabel: getMmqrFeeLabel(), img: '/mmqr-logo.png' },
   ];
 
-  const availablePaymentMethods =
-    id === 'smile-coin'
-      ? paymentMethods.filter((pm) => pm.id === 'wallet')
-      : paymentMethods;
+  const getPaymentMethodDisplayName = (methodId: string) => {
+    if (!methodId) return 'Not selected';
+    if (methodId === 'mmqr') return 'MMQR (KPay, Wave, UAB Pay, AYA Pay, MAB Pay အကုန်ရ)';
+    if (methodId === 'wallet') return 'Wallet ထဲကငွေနဲ့ ဝယ်မည်';
+    return directPaymentMethods.find((p) => p.id === methodId)?.name || methodId;
+  };
+
+  const subtotalPrice = selectedPkg ? Math.floor(Number(selectedPkg.price) || 0) : 0;
+  const serviceFee = paymentMethod === 'mmqr' ? calculateMmqrFee(subtotalPrice) : 0;
+  const totalPaymentPrice = subtotalPrice + serviceFee;
 
   const glassCard =
-    'bg-[#2C246E]/85 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
+    'bg-[#2C246E]/80 border border-[#C3A9E0]/30 rounded-3xl shadow-[0_12px_28px_rgba(14,10,48,0.45)] transform-gpu';
   const glassSubCard =
     'bg-[#241C61]/85 border border-[#C3A9E0]/25 rounded-2xl shadow-[0_8px_20px_rgba(14,10,48,0.35)] transform-gpu';
   const glassIridescentCard =
     'bg-gradient-to-br from-[#4D3B94]/90 via-[#352C7A]/90 to-[#2C5B7C]/90 border border-[#C3A9E0]/45 rounded-3xl shadow-[0_14px_32px_rgba(24,18,82,0.5)] transform-gpu';
   const glassInput =
-    'w-full bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-xl px-3 md:px-4 py-2.5 md:py-3 text-white placeholder-[#C3A9E0]/50 text-xs md:text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] transition-colors duration-150';
+    'w-full bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-xl px-3.5 md:px-4 py-2.5 md:py-3 text-white placeholder-[#C3A9E0]/50 text-xs md:text-sm font-semibold focus:outline-none focus:border-[#4C9AB2] transition-colors duration-150';
   const primaryGlassBtn =
-    'bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55';
+    'bg-gradient-to-r from-[#4C9AB2] via-[#5A47B5] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/55 shadow-[0_8px_24px_rgba(76,154,178,0.38)]';
 
   if (!game) {
     return (
@@ -377,14 +506,19 @@ export default function TopupPage() {
     );
   }
 
-  const isFormValid = (() => {
-    if (!selectedPkg || !paymentMethod) return false;
+  const isAccountValid = (() => {
     if (id === 'smile-coin') return true;
     if (game.inputType === 'mlbb') return Boolean(userId && zoneId && idCheckResult.status === 'success');
     if (game.inputType === 'heartopia') return Boolean(userId && serverField);
     if (game.inputType === 'genshin_global') return Boolean(userId && serverField);
     if (game.inputType === 'genshin_login') return Boolean(email && password && userId);
     return Boolean(userId.trim());
+  })();
+
+  const isFormValid = (() => {
+    if (!selectedPkg || !paymentMethod) return false;
+    if (id === 'smile-coin') return paymentMethod === 'wallet';
+    return isAccountValid;
   })();
 
   const getTargetAccountText = () => {
@@ -394,15 +528,104 @@ export default function TopupPage() {
       const cleaned = userId.trim().replace(/^@+/, '');
       return cleaned ? `@${cleaned}` : 'Not filled';
     }
-    if (game.inputType === 'mlbb') return idCheckResult.name ? `${idCheckResult.name} (${userId} | ${zoneId})` : zoneId ? `${userId} (${zoneId})` : userId;
+    if (game.inputType === 'mlbb') return idCheckResult.name ? `${idCheckResult.name}\n${userId} (${zoneId})` : zoneId ? `${userId} (${zoneId})` : userId;
     if (game.inputType === 'heartopia') return `UID: ${userId} (${serverField})`;
     if (game.inputType === 'genshin_login') return `UID: ${userId} (${email})`;
     if (game.inputType === 'genshin_global') return `UID: ${userId} (${serverField})`;
     return zoneId ? `${userId} (${zoneId})` : userId;
   };
 
+  // Start Direct MMQR Checkout
+  const startDirectMmqrCheckout = async () => {
+    if (!selectedPkg || !game) return;
+    if (isTelegramGame) {
+      const cleanTg = userId.trim().replace(/^@+/, '');
+      if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
+        alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
+        return;
+      }
+    }
+
+    setMmqrError('');
+    setMmqrGenerating(true);
+    try {
+      const savedPlayerId = isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+      const res = await fetch('/api/myanmyanpay/create', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          txType: 'direct_order',
+          clientToken: activeDirectMmqr?.clientToken,
+          order: {
+            game_name: game.name,
+            category_id: game.fzrCat || game.dbCat,
+            offer_id: extractOfferId(selectedPkg),
+            item_name: selectedPkg.name,
+            item_price: subtotalPrice,
+            player_id: userId,
+            saved_player_id: savedPlayerId,
+            zone_id: zoneId || '',
+            extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
+            target_account: getTargetAccountText().replace(/\n/g, ' '),
+            is_gift_card: isGiftCardGame,
+            is_telegram: isTelegramGame,
+            is_manual_only: isManualOnlyGame,
+            user_email: userEmail || null,
+          },
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data?.payment) {
+        alert(data?.error || 'MMQR ထုတ်ရာတွင် အမှားဖြစ်နေပါသည်။');
+        return;
+      }
+
+      const enriched = {
+        ...data.payment,
+        summaryTitle: `${game.name} — ${selectedPkg.name}`,
+      };
+      setActiveDirectMmqr(enriched);
+      saveDirectMmqrCache(enriched);
+    } catch (err: any) {
+      alert(err?.message || 'Network error generating MMQR');
+    } finally {
+      setMmqrGenerating(false);
+    }
+  };
+
+  const handleCancelDirectMmqr = async () => {
+    if (!activeDirectMmqr) return;
+    setMmqrCancelling(true);
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      await fetch('/api/myanmyanpay/cancel', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          orderId: activeDirectMmqr.orderId,
+          clientToken: activeDirectMmqr.clientToken,
+        }),
+      });
+      setActiveDirectMmqr(null);
+      saveDirectMmqrCache(null);
+    } catch {
+      setMmqrError('Cancel failed, please retry.');
+    } finally {
+      setMmqrCancelling(false);
+    }
+  };
+
   const openPaymentModal = () => {
     if (!isFormValid) return;
+    if (paymentMethod === 'mmqr') {
+      startDirectMmqrCheckout();
+      return;
+    }
     setShowPaymentModal(true);
   };
 
@@ -443,7 +666,7 @@ export default function TopupPage() {
       `🎮 <b>Product :</b> ${escapeHtml(game.name)}\n` +
       `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)}\n` +
       `👤 <b>Account :</b> <code>${escapeHtml(opts.account)}</code>\n` +
-      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
+      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} MMK\n` +
       `💳 <b>Payment :</b> Website Wallet (Auto)\n` +
       `📧 <b>Customer :</b> ${escapeHtml(userEmail || 'Guest')}\n` +
       (opts.extraLine ? `${opts.extraLine}\n` : '') +
@@ -466,7 +689,7 @@ export default function TopupPage() {
       `🎮 <b>Product :</b> ${escapeHtml(game.name)}\n` +
       `📦 <b>Package :</b> ${escapeHtml(selectedPkg.name)} (<code>${escapeHtml(extractOfferId(selectedPkg))}</code>)\n` +
       `👤 <b>Account :</b> <code>${escapeHtml(opts.account)}</code>\n` +
-      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
+      `💰 <b>Amount :</b> ${Number(selectedPkg.price).toLocaleString()} MMK\n` +
       `📧 <b>Customer :</b> ${escapeHtml(userEmail || 'Guest')}\n` +
       `🌐 <b>Endpoint :</b> <code>${escapeHtml(opts.endpoint)}</code>\n` +
       `📡 <b>HTTP Status :</b> <code>${opts.httpStatus}</code>\n` +
@@ -478,7 +701,7 @@ export default function TopupPage() {
         : `⚠️ <b>Wallet Action :</b> Please check balance manually`);
 
     try {
-      const targetAcc = getTargetAccountText();
+      const targetAcc = getTargetAccountText().replace(/\n/g, ' ');
 
       // ==================== 1. SMILE COIN AUTO CODE ====================
       if (id === 'smile-coin') {
@@ -605,6 +828,7 @@ export default function TopupPage() {
           setIsUploading(false);
           return;
         }
+        setWalletBalance(newBalance);
       } else {
         if (!slipFile) {
           alert('ကျေးဇူးပြု၍ ငွေလွှဲပြေစာ (Screenshot) အရင်တင်ပေးပါ။');
@@ -642,6 +866,7 @@ export default function TopupPage() {
       if (insertError) {
         if (paymentMethod === 'wallet' && originalWalletBalance !== null) {
           await supabase.from('users_wallet').update({ balance: originalWalletBalance }).ilike('email', cleanEmail);
+          setWalletBalance(originalWalletBalance);
         }
         throw insertError;
       }
@@ -778,6 +1003,7 @@ export default function TopupPage() {
             .update({ balance: originalWalletBalance })
             .ilike('email', cleanEmail);
           refunded = !refErr;
+          if (refunded) setWalletBalance(originalWalletBalance);
         }
 
         if (newOrderId) {
@@ -816,7 +1042,7 @@ export default function TopupPage() {
         `🎮 <b>ဂိမ်း :</b> ${escapeHtml(game.name)}\n` +
         `👤 <b>အကောင့် :</b> <code>${escapeHtml(targetAcc)}</code>\n` +
         `📦 <b>ပစ္စည်း :</b> ${escapeHtml(selectedPkg.name)}\n` +
-        `💰 <b>ဈေးနှုန်း :</b> ${Number(selectedPkg.price).toLocaleString()} Ks\n` +
+        `💰 <b>ဈေးနှုန်း :</b> ${Number(selectedPkg.price).toLocaleString()} MMK\n` +
         `💳 <b>ပေးချေမှု :</b> ${paymentMethod === 'wallet' ? 'Wallet (Manual Service)' : paymentMethod.toUpperCase()}\n` +
         `📧 <b>Email :</b> ${escapeHtml(cleanEmail || 'Guest')}\n\n` +
         `⏳ <i>Admin Panel တွင် ဝင်ရောက်စစ်ဆေးဖြည့်သွင်းပေးပါ။</i>`;
@@ -848,7 +1074,7 @@ export default function TopupPage() {
           endpoint: 'checkout_process',
           httpStatus: 500,
           errorDetail: error?.message || 'Unexpected checkout error',
-          account: getTargetAccountText(),
+          account: getTargetAccountText().replace(/\n/g, ' '),
           refunded: false,
         })
       );
@@ -858,6 +1084,13 @@ export default function TopupPage() {
     }
   };
 
+  const stepItems = [
+    { label: 'Choose Amount', done: Boolean(selectedPkg), icon: '🛍️', color: 'from-violet-500 to-fuchsia-500' },
+    { label: 'Account Data', done: isAccountValid, icon: '👤', color: 'from-pink-500 to-rose-500' },
+    { label: 'Choose Payment Method', done: Boolean(paymentMethod), icon: '💳', color: 'from-sky-500 to-indigo-500' },
+    { label: 'Confirm Order', done: isFormValid, icon: '✓', color: 'from-amber-400 to-orange-500' },
+  ];
+
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
       <CelestialBackground />
@@ -866,9 +1099,18 @@ export default function TopupPage() {
         <Navbar />
 
         <div className="max-w-5xl mx-auto px-4 mt-2">
+          {/* BREADCRUMB */}
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#C3A9E0]/75 mb-3">
+            <Link href="/" className="hover:text-white transition-colors">🏠</Link>
+            <span>›</span>
+            <Link href="/all-games" className="hover:text-white transition-colors">All Games</Link>
+            <span>›</span>
+            <span className="text-white font-bold truncate">{game.name}</span>
+          </div>
+
           {/* ==================== HERO GAME BANNER ==================== */}
-          <div className={`relative w-full p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center md:items-start mb-8 mt-2 ${glassIridescentCard}`}>
-            <div className="absolute right-[-10px] md:right-8 top-1/2 -translate-y-1/2 w-32 h-32 md:w-[220px] md:h-[220px] opacity-20 md:opacity-65 pointer-events-none flex items-center justify-center">
+          <div className={`relative w-full p-5 md:p-7 overflow-hidden flex flex-col md:flex-row items-center md:items-start mb-6 ${glassIridescentCard}`}>
+            <div className="absolute right-[-10px] md:right-8 top-1/2 -translate-y-1/2 w-28 h-28 md:w-[200px] md:h-[200px] opacity-20 md:opacity-75 pointer-events-none flex items-center justify-center">
               <img
                 src="/painggyi-logo-clear.png"
                 alt="Paing Gyi Logo"
@@ -876,8 +1118,8 @@ export default function TopupPage() {
               />
             </div>
 
-            <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 w-full md:w-[70%]">
-              <div className="w-20 h-20 md:w-28 md:h-28 flex-shrink-0 rounded-[1.25rem] overflow-hidden border border-[#C3A9E0]/45 bg-[#281E76] flex items-center justify-center">
+            <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 w-full md:w-[72%]">
+              <div className="w-20 h-20 md:w-24 md:h-24 flex-shrink-0 rounded-2xl overflow-hidden border border-[#C3A9E0]/45 bg-[#281E76] flex items-center justify-center shadow-lg">
                 <img
                   src={game.img}
                   alt={game.name}
@@ -891,53 +1133,111 @@ export default function TopupPage() {
                     } else if (step !== '2' && !target.src.endsWith('/painggyi-logo-clear.png')) {
                       target.dataset.fallbackStep = '2';
                       target.src = '/painggyi-logo-clear.png';
-                      target.className = 'w-16 h-16 object-contain opacity-80';
+                      target.className = 'w-14 h-14 object-contain opacity-80';
                     }
                   }}
                 />
               </div>
 
-              <div className="text-center md:text-left flex flex-col justify-center pt-1">
-                <h1 className="text-xl md:text-[28px] font-black tracking-tight leading-tight bg-gradient-to-r from-[#F5F0DC] via-white to-[#C3A9E0] bg-clip-text text-transparent">
+              <div className="text-center md:text-left flex flex-col justify-center">
+                <h1 className="text-xl md:text-2xl font-black tracking-tight leading-tight text-white">
                   {game.name}
                 </h1>
-                <p className="text-xs md:text-sm text-[#8ee3fc] font-semibold mt-1">{game.sub}</p>
+                <p className="text-xs md:text-sm text-[#8ee3fc] font-semibold mt-0.5">{game.sub}</p>
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-[10px] md:text-xs font-bold text-[#F5F0DC]/85 mt-3">
-                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-amber-300 text-sm">★</span> Verified Service</span>
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-3.5 text-[10px] md:text-xs font-bold text-[#F5F0DC]/85 mt-2.5">
+                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-amber-300">★</span> Verified Service</span>
                   <span className="text-[#C3A9E0]/35">•</span>
                   <span className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="text-[#8ee3fc] text-sm">👥</span>
-                    {orderCount > 0 ? `${orderCount} players` : 'Active players'}
+                    <span className="text-[#8ee3fc]">👥</span>
+                    {orderCount > 0 ? `${orderCount}+ players` : 'Active players'}
                   </span>
                   <span className="text-[#C3A9E0]/35">•</span>
-                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-emerald-300 text-sm">⚡</span> Fast process</span>
+                  <span className="flex items-center gap-1 whitespace-nowrap"><span className="text-emerald-300">⚡</span> Instant process</span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-4">
-                  <span className="px-3 py-1.5 bg-[#281E76]/85 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full">
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-3.5">
+                  <span className="px-3 py-1 bg-[#191252]/75 border border-[#C3A9E0]/35 text-[#F5F0DC] text-[10px] font-bold rounded-full">
                     CS 24/7
                   </span>
-                  <span className="px-3 py-1.5 bg-[#281E76]/85 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full">
-                    Instant Process
+                  <span className="px-3 py-1 bg-[#191252]/75 border border-[#C3A9E0]/35 text-[#F5F0DC] text-[10px] font-bold rounded-full">
+                    ⚡ Instant Process
                   </span>
-                  <span className="px-3 py-1.5 bg-[#281E76]/85 border border-[#C3A9E0]/35 text-white text-[9px] md:text-[10px] font-bold rounded-full">
-                    100% Safe
+                  <span className="px-3 py-1 bg-[#191252]/75 border border-[#C3A9E0]/35 text-[#F5F0DC] text-[10px] font-bold rounded-full">
+                    🛡️ 100% Safe
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-6">
-            <div className="lg:col-span-2 space-y-6 md:space-y-8">
-              {/* ==================== STEP 01: CHOOSE NOMINAL AMOUNT ==================== */}
+          {/* ==================== 4-STEP HORIZONTAL PROGRESS BAR ==================== */}
+          <div className="relative mb-7 px-2">
+            <div className="hidden sm:block absolute left-10 right-10 top-5 h-[2px] bg-[#C3A9E0]/20" />
+            <div className="grid grid-cols-4 gap-2 relative z-10">
+              {stepItems.map((st, idx) => (
+                <div key={idx} className="flex flex-col items-center text-center gap-1.5">
+                  <div
+                    className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-sm font-black border transition-all ${
+                      st.done
+                        ? `bg-gradient-to-br ${st.color} border-white/60 text-white shadow-[0_0_16px_rgba(195,169,224,0.5)]`
+                        : 'bg-[#241C61]/90 border-[#C3A9E0]/35 text-[#C3A9E0]/80'
+                    }`}
+                  >
+                    {st.icon}
+                  </div>
+                  <span className={`text-[10px] md:text-xs font-bold leading-tight ${st.done ? 'text-white' : 'text-[#C3A9E0]/65'}`}>
+                    {st.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {mmqrError && (
+            <div className="mb-5 rounded-2xl bg-rose-500/20 border border-rose-400/45 px-4 py-3 text-xs font-bold text-rose-200">
+              {mmqrError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-7">
+              {/* ==================== SECTION 1: CHOOSE AMOUNT ==================== */}
               <section>
-                <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">01</span>
-                  <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-white">Choose Nominal Amount</h2>
-                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Pick the {game.name} amount you want to top up</p>
+                <h2 className="text-base md:text-lg font-black text-white mb-3">Choose Amount</h2>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div className="flex flex-wrap gap-2">
+                    {availablePkgTabs.map((tab) => {
+                      const active = pkgTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setPkgTab(tab.id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                            active
+                              ? primaryGlassBtn
+                              : 'bg-[#241C61]/80 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-[#C3A9E0]/70">Filter:</span>
+                    <select
+                      value={sortOrder}
+                      onChange={(e) => setSortOrder(e.target.value as 'default' | 'low' | 'high')}
+                      className="bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-[#4C9AB2]"
+                    >
+                      <option value="default" className="bg-[#191252]">Default</option>
+                      <option value="low" className="bg-[#191252]">Price: Low to High</option>
+                      <option value="high" className="bg-[#191252]">Price: High to Low</option>
+                    </select>
                   </div>
                 </div>
 
@@ -945,38 +1245,49 @@ export default function TopupPage() {
                   <div className={`text-center text-[#C3A9E0] py-10 font-medium animate-pulse text-sm ${glassSubCard}`}>
                     Loading packages...
                   </div>
-                ) : displayPackages.length === 0 ? (
+                ) : filteredPackages.length === 0 ? (
                   <div className={`text-center text-[#C3A9E0]/60 py-10 text-sm ${glassSubCard}`}>No items available yet.</div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 md:gap-3.5">
-                    {displayPackages.map((pkg: any) => {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {filteredPackages.map((pkg: any) => {
                       const isSelected = selectedPkg?.id === pkg.id;
                       return (
                         <button
                           key={pkg.id}
+                          type="button"
                           onClick={() => setSelectedPkg(pkg)}
-                          className={`relative p-3 md:p-4 rounded-2xl text-left transition-transform duration-150 overflow-hidden h-full flex flex-col justify-between transform-gpu ${
+                          className={`group p-3.5 rounded-2xl flex items-center justify-between gap-3 text-left transition-all duration-150 transform-gpu ${
                             isSelected
-                              ? 'bg-gradient-to-br from-[#4C9AB2]/75 via-[#413C8F]/90 to-[#C3A9E0]/65 border-2 border-[#C3A9E0] -translate-y-0.5'
-                              : 'bg-[#281E76]/85 border border-[#C3A9E0]/25 hover:border-[#C3A9E0]/55 hover:bg-[#352C7A]'
+                              ? 'bg-gradient-to-r from-[#413C8F]/95 via-[#4D3B94]/95 to-[#2C5B7C]/90 border-2 border-[#C3A9E0] shadow-[0_8px_22px_rgba(195,169,224,0.25)] -translate-y-0.5'
+                              : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 hover:border-[#C3A9E0]/55 hover:bg-[#2E2575]'
                           }`}
                         >
-                          {isSelected && (
-                            <div className="absolute top-0 right-0 bg-gradient-to-bl from-[#4C9AB2] to-[#C3A9E0] rounded-bl-xl p-1.5 border-b border-l border-white/40">
-                              <svg className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#191252]" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-[#191252]/90 border border-[#C3A9E0]/30 overflow-hidden shrink-0 flex items-center justify-center">
+                              <img
+                                src={game.img}
+                                alt=""
+                                className="w-full h-full object-cover"
+                                onError={(e) => { e.currentTarget.src = '/painggyi-logo-clear.png'; }}
+                              />
                             </div>
-                          )}
-                          <div>
-                            <div className="text-xs md:text-sm mb-1 line-clamp-2 text-white font-bold">
-                              {pkg.name}
-                            </div>
-                            <div className={`text-[9px] md:text-[10px] mb-2 md:mb-3 ${isSelected ? 'text-[#F5F0DC]/90' : 'text-[#C3A9E0]/60'}`}>
-                              {pkg.bonus || (isGiftCardGame ? 'Instant Auto Code' : 'FZR Auto')}
+                            <div className="min-w-0">
+                              <div className="text-xs md:text-sm font-black text-white truncate">{pkg.name}</div>
+                              <div className="text-[10px] text-[#C3A9E0]/75 truncate">
+                                {pkg.bonus || (isGiftCardGame ? 'Instant Auto Code' : 'Auto Top-up')}
+                              </div>
                             </div>
                           </div>
-                          <div className={`text-xs md:text-sm font-black mt-auto pt-2 border-t ${isSelected ? 'text-[#F5F0DC] border-white/30' : 'text-[#8ee3fc] border-[#C3A9E0]/20'}`}>
-                            {Number(pkg.price).toLocaleString()} Ks
-                          </div>
+
+                          <span
+                            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-white text-[#191252]'
+                                : 'bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252]'
+                            }`}
+                          >
+                            {Number(pkg.price).toLocaleString()} MMK
+                          </span>
                         </button>
                       );
                     })}
@@ -984,58 +1295,60 @@ export default function TopupPage() {
                 )}
               </section>
 
-              {/* ==================== STEP 02: GAME ACCOUNT DATA ==================== */}
+              {/* ==================== SECTION 2: ACCOUNT DATA ==================== */}
               <section>
-                <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">02</span>
-                  <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-white">Game Account Data</h2>
-                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">Make sure your account details are correct</p>
-                  </div>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-base md:text-lg font-black text-white">Account Data</h2>
+                  {(userId || zoneId || email) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserId('');
+                        setZoneId('');
+                        setEmail('');
+                        setPassword('');
+                        setIdCheckResult({ status: 'idle', name: '', region: '', flag: '' });
+                      }}
+                      className="text-xs font-bold text-[#C3A9E0]/75 hover:text-white transition-colors"
+                    >
+                      ✕ Clear
+                    </button>
+                  )}
                 </div>
 
-                <div className={`p-4 md:p-6 space-y-4 ${glassCard}`}>
+                <div className={`p-4 md:p-5 space-y-4 ${glassCard}`}>
                   {game.inputType === 'mlbb' && (
-                    <div className="space-y-4">
-                      <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
-                        <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">User ID <span className="text-[#8ee3fc]">*</span></label>
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">
+                            Game ID <span className="text-rose-400">*</span>
+                          </label>
                           <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                         </div>
-                        <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 md:mb-2 block uppercase tracking-wider">Server (Zone) ID <span className="text-[#8ee3fc]">*</span></label>
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">
+                            Server ID <span className="text-rose-400">*</span>
+                          </label>
                           <input type="text" placeholder="Enter Zone ID" className={glassInput} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
                         </div>
                       </div>
 
                       {isCheckingId && (
-                        <div className="flex items-center justify-center gap-2 text-[#8ee3fc] text-xs font-bold py-2">
+                        <div className="text-[#8ee3fc] text-xs font-bold py-1">
                           Checking Account...
                         </div>
                       )}
 
                       {!isCheckingId && idCheckResult.status !== 'idle' && (
-                        <div className={`w-full p-4 rounded-2xl border ${idCheckResult.status === 'success' ? 'bg-emerald-500/20 border-emerald-400/45' : 'bg-rose-500/20 border-rose-400/45'}`}>
+                        <div className={`w-full px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between ${idCheckResult.status === 'success' ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-rose-500/15 border-rose-400/40 text-rose-200'}`}>
                           {idCheckResult.status === 'success' ? (
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <span className="text-2xl">{idCheckResult.flag}</span>
-                                <div className="flex flex-col">
-                                  <span className="text-white font-black text-sm">{idCheckResult.name}</span>
-                                  <span className="text-emerald-300 text-[10px] font-bold uppercase">{idCheckResult.region}</span>
-                                </div>
-                              </div>
-                              <span className="bg-emerald-500/30 border border-emerald-300/45 text-emerald-200 text-[10px] font-black px-3 py-1 rounded-full">
-                                VALID
-                              </span>
-                            </div>
+                            <>
+                              <span>✓ Account found — Nickname: <strong className="text-white">{idCheckResult.name}</strong> {idCheckResult.flag}</span>
+                              <span className="text-[10px] uppercase opacity-80">{idCheckResult.region}</span>
+                            </>
                           ) : (
-                            <div className="flex items-center justify-between">
-                              <span className="text-rose-200 font-bold text-sm">Account not found</span>
-                              <span className="bg-rose-500/30 border border-rose-300/45 text-rose-200 text-[10px] font-black px-3 py-1 rounded-full">
-                                INVALID
-                              </span>
-                            </div>
+                            <span>✕ Account not found — ID နှင့် Server ပြန်စစ်ပေးပါ</span>
                           )}
                         </div>
                       )}
@@ -1043,13 +1356,13 @@ export default function TopupPage() {
                   )}
 
                   {(game.inputType === 'pubg' || game.inputType === 'eafc' || game.inputType === 'dynamic_game') && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Player ID / Account ID <span className="text-[#8ee3fc]">*</span></label>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Player ID / Account ID <span className="text-rose-400">*</span></label>
                         <input type="text" placeholder="Enter Player ID / Account" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
                       <div>
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server / Zone (Optional)</label>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server / Zone (Optional)</label>
                         <input type="text" placeholder="Optional" className={glassInput} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
                       </div>
                     </div>
@@ -1057,19 +1370,19 @@ export default function TopupPage() {
 
                   {game.inputType === 'capcut' && (
                     <div>
-                      <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">CapCut User ID <span className="text-[#8ee3fc]">*</span></label>
+                      <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">CapCut User ID <span className="text-rose-400">*</span></label>
                       <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                     </div>
                   )}
 
                   {game.inputType === 'genshin_global' && (
-                    <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
-                      <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-[#8ee3fc]">*</span></label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-rose-400">*</span></label>
                         <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
-                      <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-[#8ee3fc]">*</span></label>
+                      <div>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-rose-400">*</span></label>
                         <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
                           <option value="america" className="bg-[#191252] text-white">America</option>
                           <option value="asia" className="bg-[#191252] text-white">Asia</option>
@@ -1081,19 +1394,19 @@ export default function TopupPage() {
                   )}
 
                   {game.inputType === 'genshin_login' && (
-                    <div className="space-y-4">
-                      <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
-                        <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">HoYoverse Email <span className="text-[#8ee3fc]">*</span></label>
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">HoYoverse Email <span className="text-rose-400">*</span></label>
                           <input type="email" placeholder="Email Address" className={glassInput} value={email} onChange={(e) => setEmail(e.target.value)} />
                         </div>
-                        <div className="w-full sm:w-1/2 relative">
-                          <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Password <span className="text-[#8ee3fc]">*</span></label>
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Password <span className="text-rose-400">*</span></label>
                           <input type="password" placeholder="Password" className={glassInput} value={password} onChange={(e) => setPassword(e.target.value)} />
                         </div>
                       </div>
                       <div>
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-[#8ee3fc]">*</span></label>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-rose-400">*</span></label>
                         <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
                     </div>
@@ -1101,7 +1414,7 @@ export default function TopupPage() {
 
                   {(game.inputType === 'username' || game.inputType === 'email') && (
                     <div>
-                      <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">
+                      <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">
                         {id === 'smile-coin'
                           ? 'Note / Smile Account (Optional)'
                           : isTelegramGame
@@ -1109,7 +1422,7 @@ export default function TopupPage() {
                             : isGiftCardGame
                               ? 'Email Address (For Receipt / Backup)'
                               : 'Account ID / Email'}{' '}
-                        {id !== 'smile-coin' && <span className="text-[#8ee3fc]">*</span>}
+                        {id !== 'smile-coin' && <span className="text-rose-400">*</span>}
                       </label>
                       <input
                         type="text"
@@ -1119,7 +1432,7 @@ export default function TopupPage() {
                             : isTelegramGame
                               ? 'Enter Telegram Username (e.g. @painggyi)'
                               : isGiftCardGame
-                                ? 'Wallet ဖြင့်ဝယ်ပါက Code တန်းပေါ်လာပါမည် (Email ထည့်ထားပါ)'
+                                ? 'MMQR သို့မဟုတ် Wallet ဖြင့်ဝယ်ပါက Code တန်းပေါ်လာပါမည်'
                                 : 'Enter Player ID, Username, or Email'
                         }
                         className={glassInput}
@@ -1130,13 +1443,13 @@ export default function TopupPage() {
                   )}
 
                   {game.inputType === 'heartopia' && (
-                    <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
-                      <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">User ID <span className="text-[#8ee3fc]">*</span></label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">User ID <span className="text-rose-400">*</span></label>
                         <input type="text" placeholder="Enter User ID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
                       </div>
-                      <div className="w-full sm:w-1/2 relative">
-                        <label className="text-[9px] md:text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-[#8ee3fc]">*</span></label>
+                      <div>
+                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-rose-400">*</span></label>
                         <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
                           <option value="America" className="bg-[#191252] text-white">America</option>
                           <option value="Asia" className="bg-[#191252] text-white">Asia</option>
@@ -1150,55 +1463,139 @@ export default function TopupPage() {
                 </div>
               </section>
 
-              {/* ==================== STEP 03: CHOOSE PAYMENT METHOD ==================== */}
+              {/* ==================== SECTION 3: CHOOSE PAYMENT METHOD (DIRECT vs WALLET) ==================== */}
               <section>
-                <div className="flex items-end gap-2.5 md:gap-3 mb-4">
-                  <span className="text-3xl md:text-4xl italic font-black bg-gradient-to-b from-[#C3A9E0] to-[#413C8F]/30 bg-clip-text text-transparent select-none">03</span>
-                  <div className="mb-0.5 md:mb-1">
-                    <h2 className="text-base md:text-lg font-black text-white">Choose Payment Method</h2>
-                    <p className="text-[#C3A9E0]/75 text-[9px] md:text-[11px]">
-                      {id === 'smile-coin'
-                        ? 'Instant Auto-Code delivery via Website Wallet'
-                        : isGiftCardGame
-                          ? 'Wallet ဖြင့်ဝယ်ပါက Voucher Code / Link ချက်ချင်းတန်းပေါ်လာပါမည်'
-                          : isManualOnlyGame
-                            ? 'Admin မှ မိနစ်ပိုင်းအတွင်း စစ်ဆေးဖြည့်သွင်းပေးပါမည်'
-                            : 'Wallet ဖြင့်ဝယ်ပါက Auto Top-up တန်းဝင်ပါမည်'}
-                    </p>
-                  </div>
+                <h2 className="text-base md:text-lg font-black text-white mb-3.5">Choose Payment Method</h2>
+
+                {/* 2 Split Pill Tabs */}
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  {id !== 'smile-coin' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentTab('direct');
+                        if (paymentMethod === 'wallet') setPaymentMethod('');
+                      }}
+                      className={`py-3 px-4 rounded-full text-xs md:text-sm font-black transition-all ${
+                        paymentTab === 'direct'
+                          ? primaryGlassBtn
+                          : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
+                      }`}
+                    >
+                      Direct Payment
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentTab('wallet');
+                      setPaymentMethod('wallet');
+                    }}
+                    className={`py-3 px-4 rounded-full text-xs md:text-sm font-black transition-all ${
+                      id === 'smile-coin' ? 'col-span-2' : ''
+                    } ${
+                      paymentTab === 'wallet'
+                        ? primaryGlassBtn
+                        : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
+                    }`}
+                  >
+                    Wallet ထဲကငွေနဲ့ ဝယ်မည်
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 md:gap-3">
-                  {availablePaymentMethods.map((pm) => {
-                    const isSelected = paymentMethod === pm.id;
-                    return (
+                {/* Direct Payment Methods Grid (4 cols + MMQR row 2) */}
+                {paymentTab === 'direct' && id !== 'smile-coin' ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {directPaymentMethods.map((pm) => {
+                      const isSelected = paymentMethod === pm.id;
+                      return (
+                        <button
+                          key={pm.id}
+                          type="button"
+                          onClick={() => setPaymentMethod(pm.id)}
+                          className={`p-4 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-150 transform-gpu ${
+                            isSelected
+                              ? 'bg-gradient-to-br from-[#4C9AB2]/55 via-[#413C8F]/90 to-[#C3A9E0]/45 border-2 border-[#C3A9E0] shadow-lg -translate-y-0.5'
+                              : 'bg-[#241C61]/85 border border-[#C3A9E0]/20 hover:border-[#C3A9E0]/55 hover:bg-[#2E2575]'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden shadow">
+                            <img
+                              src={pm.img}
+                              alt={pm.name}
+                              className="w-full h-full object-contain"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.parentElement!.innerHTML = `<span class="text-[#191252] font-black text-[10px]">${pm.name}</span>`;
+                              }}
+                            />
+                          </div>
+                          <span className={`text-[11px] font-bold ${isSelected ? 'text-white' : 'text-[#C3A9E0]'}`}>
+                            {pm.name}
+                          </span>
+                          <span className={`text-[10px] font-semibold ${pm.id === 'mmqr' ? 'text-[#F5F0DC]' : 'text-[#C3A9E0]/75'}`}>
+                            {pm.feeLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  /* Wallet Tab Card */
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <button
-                        key={pm.id}
-                        onClick={() => setPaymentMethod(pm.id)}
-                        className={`relative p-3 md:p-3.5 rounded-2xl flex flex-col items-center justify-center gap-2 transition-transform duration-150 transform-gpu ${
-                          isSelected
-                            ? 'bg-gradient-to-br from-[#4C9AB2]/75 via-[#413C8F]/90 to-[#C3A9E0]/65 border-2 border-[#C3A9E0] -translate-y-0.5'
-                            : 'bg-[#281E76]/85 border border-[#C3A9E0]/25 hover:border-[#C3A9E0]/55 hover:bg-[#352C7A]'
+                        type="button"
+                        onClick={() => setPaymentMethod('wallet')}
+                        className={`p-4 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-150 ${
+                          paymentMethod === 'wallet'
+                            ? 'bg-gradient-to-br from-[#4C9AB2]/55 via-[#413C8F]/90 to-[#C3A9E0]/45 border-2 border-[#C3A9E0] shadow-lg -translate-y-0.5'
+                            : 'bg-[#241C61]/85 border border-[#C3A9E0]/20 hover:border-[#C3A9E0]/55'
                         }`}
                       >
-                        <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-white/95 border border-white flex items-center justify-center p-1 overflow-hidden mb-0.5">
+                        <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden shadow">
                           <img
-                            src={pm.img}
-                            alt={pm.name}
+                            src="/wallet.png"
+                            alt="Wallet"
                             className="w-full h-full object-contain"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
-                              e.currentTarget.parentElement!.innerHTML = `<span class="text-[#281E76] font-black text-xs">${pm.name.charAt(0)}</span>`;
+                              e.currentTarget.parentElement!.innerHTML = '<span class="text-[#191252] font-black text-xs">PG</span>';
                             }}
                           />
                         </div>
-                        <span className={`text-[10px] md:text-xs font-bold text-center ${isSelected ? 'text-white' : 'text-[#C3A9E0]'}`}>
-                          {pm.name}
-                        </span>
+                        <span className="text-[11px] font-bold text-white">Paing Gyi Wallet</span>
+                        <span className="text-[10px] font-semibold text-emerald-300">Free admin</span>
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+
+                    <div className={`p-4 flex flex-wrap items-center justify-between gap-3 ${glassSubCard}`}>
+                      <div>
+                        {userEmail ? (
+                          <>
+                            <p className="text-xs font-black text-[#F5F0DC]">
+                              Wallet Balance: {walletBalance !== null ? walletBalance.toLocaleString() : '...'} MMK
+                            </p>
+                            <p className="text-[11px] text-[#C3A9E0]/75">{userEmail}</p>
+                          </>
+                        ) : (
+                          <p className="text-xs font-bold text-amber-200">
+                            Wallet ဖြင့်ဝယ်ရန် အကောင့်အရင် Login ဝင်ပေးပါ။
+                          </p>
+                        )}
+                      </div>
+                      {!userEmail ? (
+                        <Link href="/login" className={`px-4 py-2 rounded-full text-xs font-black ${primaryGlassBtn}`}>
+                          Login
+                        </Link>
+                      ) : (
+                        <Link href="/wallet" className="px-4 py-2 rounded-full text-xs font-black bg-[#191252]/85 border border-[#C3A9E0]/35 text-[#8ee3fc] hover:text-white">
+                          + Top Up Wallet
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
               </section>
             </div>
 
@@ -1206,59 +1603,74 @@ export default function TopupPage() {
             <div className="lg:col-span-1">
               <div className={`sticky top-24 p-5 md:p-6 ${glassIridescentCard}`}>
                 <h3 className="text-[#C3A9E0] text-[10px] md:text-xs font-black uppercase tracking-widest mb-4 border-b border-[#C3A9E0]/25 pb-3">
-                  Order Summary
+                  ORDER SUMMARY
                 </h3>
 
                 <div className="flex items-center gap-3 mb-5">
                   <img
                     src={game.img}
                     alt={game.name}
-                    className="w-11 h-11 md:w-12 md:h-12 rounded-xl object-cover border border-[#C3A9E0]/45"
+                    className="w-11 h-11 rounded-xl object-cover border border-[#C3A9E0]/45"
                     onError={(e) => { e.currentTarget.src = '/painggyi-logo-clear.png'; }}
                   />
-                  <div>
-                    <h4 className="text-white font-black text-xs md:text-sm">{game.name}</h4>
-                    <p className="text-[#8ee3fc] text-[10px] md:text-xs font-bold mt-0.5">{selectedPkg ? selectedPkg.name : 'No amount selected'}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3.5 mb-5">
-                  <div className="bg-[#191252]/75 p-3 rounded-xl border border-[#C3A9E0]/25">
-                    <p className="text-[#C3A9E0]/65 text-[9px] md:text-[10px] uppercase tracking-wider mb-0.5">Target Account</p>
-                    <p className="text-white text-[11px] md:text-xs font-semibold italic break-words">{getTargetAccountText()}</p>
-                  </div>
-                  <div className="bg-[#191252]/75 p-3 rounded-xl border border-[#C3A9E0]/25">
-                    <p className="text-[#C3A9E0]/65 text-[9px] md:text-[10px] uppercase tracking-wider mb-0.5">Payment Method</p>
-                    <p className="text-white text-[11px] md:text-xs font-semibold italic">
-                      {paymentMethod ? paymentMethods.find(p => p.id === paymentMethod)?.name : 'Not selected'}
+                  <div className="min-w-0">
+                    <h4 className="text-white font-black text-xs md:text-sm truncate">{game.name}</h4>
+                    <p className="text-[#8ee3fc] text-[11px] font-bold mt-0.5 truncate">
+                      {selectedPkg ? selectedPkg.name : 'No amount selected'}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-[#C3A9E0]/25 pt-4 mb-3">
-                  <div className="flex justify-between text-[11px] md:text-xs">
-                    <span className="text-[#C3A9E0]/80">Subtotal</span>
-                    <span className="text-white font-bold">{selectedPkg ? Number(selectedPkg.price).toLocaleString() : 0} Ks</span>
+                <div className="space-y-3 mb-5 text-xs">
+                  <div>
+                    <p className="text-[#C3A9E0]/65 text-[10px] uppercase tracking-wider mb-1">TARGET ACCOUNT</p>
+                    <p className="text-white font-bold whitespace-pre-line break-words">
+                      {getTargetAccountText()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#C3A9E0]/65 text-[10px] uppercase tracking-wider mb-1">PAYMENT METHOD</p>
+                    <p className="text-white font-bold">
+                      {getPaymentMethodDisplayName(paymentMethod)}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center border-t border-[#C3A9E0]/25 pt-4 mb-6">
-                  <span className="text-white font-bold text-xs md:text-sm">Total Payment</span>
+                <div className="space-y-2 border-t border-[#C3A9E0]/25 pt-4 mb-3 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#C3A9E0]/80">Subtotal</span>
+                    <span className="text-white font-bold">{subtotalPrice.toLocaleString()} MMK</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#C3A9E0]/80">Service Fee</span>
+                    <span className="text-white font-bold">{serviceFee.toLocaleString()} MMK</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center border-t border-[#C3A9E0]/25 pt-4 mb-5">
+                  <span className="text-white font-bold text-sm">Total Payment</span>
                   <span className="text-[#F5F0DC] font-black text-lg md:text-xl">
-                    {selectedPkg ? Number(selectedPkg.price).toLocaleString() : 0} Ks
+                    {totalPaymentPrice.toLocaleString()} MMK
                   </span>
                 </div>
 
                 <button
+                  type="button"
                   onClick={openPaymentModal}
-                  disabled={!isFormValid}
-                  className={`w-full py-3.5 rounded-2xl font-black text-xs md:text-sm uppercase tracking-wider transition-opacity duration-150 ${
-                    isFormValid
+                  disabled={!isFormValid || mmqrGenerating}
+                  className={`w-full py-3.5 rounded-full font-black text-xs md:text-sm tracking-wide transition-all ${
+                    isFormValid && !mmqrGenerating
                       ? primaryGlassBtn
                       : 'bg-[#191252]/75 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed'
                   }`}
                 >
-                  {!isFormValid ? 'Complete data first' : 'Buy Now'}
+                  {mmqrGenerating
+                    ? 'Generating MMQR...'
+                    : !selectedPkg
+                      ? 'Select an amount'
+                      : !isFormValid
+                        ? 'Complete data first'
+                        : 'Pay Now'}
                 </button>
               </div>
             </div>
@@ -1270,11 +1682,32 @@ export default function TopupPage() {
         <BottomNav />
       </div>
 
-      {/* ==================== PAYMENT MODAL ==================== */}
+      {/* ==================== DIRECT MMQR PAYMENT MODAL ==================== */}
+      {activeDirectMmqr && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-[#191252]/90 px-4 backdrop-blur-sm overflow-y-auto py-6">
+          <div className="w-full max-w-lg">
+            <MyanMyanPayQRCard
+              payment={activeDirectMmqr}
+              title={activeDirectMmqr.summaryTitle || `${game.name} (MMQR)`}
+              subtitle="Open your bank or wallet app, scan this QR, and pay the exact amount. Your order is delivered automatically."
+              cancelling={mmqrCancelling}
+              onCancel={handleCancelDirectMmqr}
+              onExpired={() => {
+                setActiveDirectMmqr(null);
+                saveDirectMmqrCache(null);
+                setMmqrError('MMQR code expired (15 mins). Please click Pay Now to create a new QR.');
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MANUAL / WALLET PAYMENT MODAL ==================== */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/85 px-4 backdrop-blur-sm">
           <div className="bg-gradient-to-br from-[#281E76] via-[#3A3482] to-[#191252] p-5 md:p-7 rounded-3xl border border-[#C3A9E0]/45 w-full max-w-md shadow-2xl relative text-white overflow-hidden">
             <button
+              type="button"
               onClick={() => setShowPaymentModal(false)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#191252]/80 border border-[#C3A9E0]/35 text-[#C3A9E0] hover:text-white flex items-center justify-center text-sm"
             >
@@ -1306,7 +1739,7 @@ export default function TopupPage() {
 
                 <div className="flex justify-between items-end mt-4 pt-3.5 border-t border-[#C3A9E0]/25">
                   <span className="text-[#C3A9E0]/80 text-[10px] md:text-xs">ကျသင့်ငွေ</span>
-                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{Number(selectedPkg?.price).toLocaleString()} Ks</span>
+                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{subtotalPrice.toLocaleString()} MMK</span>
                 </div>
               </div>
             )}
@@ -1319,7 +1752,7 @@ export default function TopupPage() {
                 </div>
                 <div className="flex justify-between items-end mt-4 pt-4 border-t border-[#C3A9E0]/25">
                   <span className="text-[#C3A9E0]/80 text-[10px] md:text-xs">ဖြတ်တောက်မည့်ငွေ</span>
-                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{Number(selectedPkg?.price).toLocaleString()} Ks</span>
+                  <span className="text-[#F5F0DC] font-black text-lg md:text-xl">{subtotalPrice.toLocaleString()} MMK</span>
                 </div>
               </div>
             ) : (
@@ -1337,9 +1770,10 @@ export default function TopupPage() {
             )}
 
             <button
+              type="button"
               onClick={confirmOrder}
               disabled={isUploading || (paymentMethod !== 'wallet' && !slipFile)}
-              className={`w-full py-3.5 md:py-4 rounded-2xl font-black text-xs md:text-sm uppercase tracking-wider transition-opacity duration-150 relative z-10 ${
+              className={`w-full py-3.5 md:py-4 rounded-full font-black text-xs md:text-sm uppercase tracking-wider transition-opacity duration-150 relative z-10 ${
                 (!slipFile && paymentMethod !== 'wallet') || isUploading
                   ? 'bg-[#191252]/75 border border-[#C3A9E0]/20 text-[#C3A9E0]/45 cursor-not-allowed'
                   : primaryGlassBtn
@@ -1353,7 +1787,7 @@ export default function TopupPage() {
 
       {/* ==================== ORDER SUCCESS MODAL ==================== */}
       {orderSuccess && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191252]/85 px-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#191252]/85 px-4 backdrop-blur-sm">
           <div className="bg-gradient-to-br from-[#281E76] via-[#3A3482] to-[#191252] p-6 md:p-8 rounded-3xl text-center max-w-sm w-full border border-[#C3A9E0]/45 shadow-2xl relative overflow-hidden">
             <div className="w-14 h-14 md:w-16 md:h-16 bg-emerald-500/25 border border-emerald-300/50 rounded-2xl flex items-center justify-center mx-auto mb-4 relative z-10">
               <svg className="w-7 h-7 md:w-8 md:h-8 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
@@ -1371,6 +1805,7 @@ export default function TopupPage() {
                   </div>
                 ))}
                 <button
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(issuedCodes.join('\n'));
                     setCopiedCode(true);
@@ -1391,8 +1826,9 @@ export default function TopupPage() {
             )}
 
             <button
-              onClick={() => window.location.href = '/'}
-              className={`relative z-10 inline-block font-black py-3 px-8 rounded-2xl w-full text-xs md:text-sm ${primaryGlassBtn}`}
+              type="button"
+              onClick={() => (window.location.href = '/')}
+              className={`relative z-10 inline-block font-black py-3 px-8 rounded-full w-full text-xs md:text-sm ${primaryGlassBtn}`}
             >
               Return Home
             </button>
