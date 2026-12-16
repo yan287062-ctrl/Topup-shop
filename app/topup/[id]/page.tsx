@@ -1555,7 +1555,7 @@ export default function TopupPage() {
                       >
                         <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden shadow">
                           <img
-                            src="/wallet.png"
+                            src="/nav-wallet.jpg"
                             alt="Wallet"
                             className="w-full h-full object-contain"
                             onError={(e) => {
