@@ -66,12 +66,7 @@ const BASE_GAMES: GameCardItem[] = [
   { id: 'roblox-id', name: 'Roblox', sub: 'ID Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_id', minPrice: 11500 },
   { id: 'roblox-global', name: 'Roblox', sub: 'Global', img: '/roblox-global.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_global', minPrice: 4000 },
   { id: 'robux-us', name: 'Roblox Robux', sub: 'US Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_robux_us', minPrice: 4000 },
-  { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },
-
-  // VPN
-  { id: 'jump-jump-vpn', name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', category: 'VPN', dbCat: 'jumpjump', minPrice: 10000 },
-  { id: 'express-vpn', name: 'Express VPN', sub: 'VPN Subscription', img: '/Express Vpn.jpg', category: 'VPN', dbCat: 'expressvpn', minPrice: 2000 },
-];
+  { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },];
 
 const COVERED_DB_CATS = new Set([
   'mobile_legends_global', 'mobile_legends', 'mlbb_global',
@@ -383,15 +378,7 @@ export default function Home() {
               <span>🎫</span> {t('catVoucher')}
             </button>
 
-            <button
-              onClick={() => { setActiveCategory('VPN'); setVisibleLimit(PAGE_BATCH); }}
-              className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors duration-150 ${
-                activeCategory === 'VPN' ? activeTabBtn : inactiveTabBtn
-              }`}
-            >
-              <span>🛡️</span> {t('catVpn')}
-            </button>
-          </div>
+            </div>
         </div>
 
         {/* Section Header + Search */}

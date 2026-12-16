@@ -40,10 +40,7 @@ const BASE_GAMES: GameCardItem[] = [
   { id: 'roblox-id', name: 'Roblox', sub: 'ID Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_id', minPrice: 11500 },
   { id: 'roblox-global', name: 'Roblox', sub: 'Global', img: '/roblox-global.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_global', minPrice: 4000 },
   { id: 'robux-us', name: 'Roblox Robux', sub: 'US Region', img: '/roblox.jpg', category: 'Gift Card & Voucher', dbCat: 'roblox_robux_us', minPrice: 4000 },
-  { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },
-  { id: 'jump-jump-vpn', name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', category: 'VPN', dbCat: 'jumpjump', minPrice: 10000 },
-  { id: 'express-vpn', name: 'Express VPN', sub: 'VPN Subscription', img: '/Express Vpn.jpg', category: 'VPN', dbCat: 'expressvpn', minPrice: 2000 },
-];
+  { id: 'minecraft', name: 'Minecraft', sub: 'Minecoins', img: '/minecraft.jpg', category: 'Gift Card & Voucher', dbCat: 'minecraft_minecoins', minPrice: 18600 },];
 
 const COVERED_DB_CATS = new Set([
   'mobile_legends_global', 'mobile_legends', 'mlbb_global',
@@ -337,9 +334,7 @@ export default function AllGamesPage() {
                   { id: 'All', label: `${t('catAll')} (${games.length})`, icon: '⊞' },
                   { id: 'Favorit', label: `${t('catFavorit')} (${favoriteIds.length})`, icon: '⭐' },
                   { id: 'Topup Games', label: t('catTopup'), icon: '🎮' },
-                  { id: 'Gift Card & Voucher', label: t('catVoucher'), icon: '🎫' },
-                  { id: 'VPN', label: t('catVpn'), icon: '🛡️' },
-                ] as const
+                  { id: 'Gift Card & Voucher', label: t('catVoucher'), icon: '🎫' },                ] as const
               ).map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (

@@ -163,16 +163,8 @@ export default function TopupPage() {
     { id: 'sp2', name: '3m - Individual', bonus: 'Individual Plan', price: 33000 },
   ];
 
-  const jumpJumpPackages = [
-    { id: 'jv1', name: '1 Month - 1 Device (Share)', bonus: 'Share', price: 10000 },
-    { id: 'jv2', name: '1 Month - 1 Device (Own)', bonus: 'Own', price: 14500 },
-  ];
-
-  const expressVpnPackages = [
-    { id: 'ev1', name: '1 Month - 1 Device', bonus: '1 Device', price: 2000 },
-    { id: 'ev2', name: '1 Month - 12 Device', bonus: '12 Device', price: 12000 },
-  ];
-
+  
+  
   const gameConfigs: Record<string, any> = {
     // Mobile Legends (All Servers)
     'mobile-legends': { name: 'Mobile Legends', sub: 'Global Server', img: '/mlbb.png', packages: [], inputType: 'mlbb', dbCat: 'mobile_legends_global', fzrCat: 'mobile_legends_global' },
@@ -223,10 +215,7 @@ export default function TopupPage() {
     'telegram': { name: 'Telegram Premium', sub: 'Social App', img: '/telegram.png', packages: telegramPackages, inputType: 'username', dbCat: 'telegram', fzrCat: 'telegram' },
     'smile-coin': { name: 'Smile coin', sub: 'Instant Voucher Code', img: '/smile_coin.png', packages: smileCoinPackages, inputType: 'username', dbCat: 'smileCoin' },
     'aniimo': { name: 'Aniimo', sub: 'Global', img: '/Aniimo.jpg', packages: aniimoPackages, inputType: 'pubg', dbCat: 'aniimo', fzrCat: 'aniimo' },
-    'spotify': { name: 'Spotify Premium', sub: 'Music Subscription', img: '/Spotify.jpg', packages: spotifyPackages, inputType: 'email', dbCat: 'spotify' },
-    'jump-jump-vpn': { name: 'Jump Jump VPN', sub: 'VPN Subscription', img: '/JumpJump vpn.jpg', packages: jumpJumpPackages, inputType: 'email', dbCat: 'jumpjump' },
-    'express-vpn': { name: 'Express VPN', sub: 'VPN Subscription', img: '/Express Vpn.jpg', packages: expressVpnPackages, inputType: 'email', dbCat: 'expressvpn' },
-  };
+    'spotify': { name: 'Spotify Premium', sub: 'Music Subscription', img: '/Spotify.jpg', packages: spotifyPackages, inputType: 'email', dbCat: 'spotify' },  };
 
   const game =
     gameConfigs[id] ||
@@ -250,7 +239,7 @@ export default function TopupPage() {
 
   const isGiftCardGame = Boolean(game?.isGiftCard);
 
-  const manualSlugs = ['spotify', 'jump-jump-vpn', 'jumpjump', 'express-vpn', 'expressvpn', 'aniimo'];
+  const manualSlugs = ['spotify', 'aniimo'];
   const isManualOnlyGame =
     manualSlugs.includes(id) ||
     manualSlugs.includes(String(game?.dbCat || '').toLowerCase());
