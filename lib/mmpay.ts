@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { MMPaySDK } from 'mmpay-node-sdk';
 import { getServiceSupabase } from './server-supabase';
 import { POST as executeFzrOrder } from '../app/api/order/route';
@@ -138,7 +139,7 @@ export async function finalizeDirectOrderPayment(
       let apiRes: Response;
       if (isTelegram) {
         apiRes = await executeTelegramOrder(
-          new Request('http://internal/api/telegram/auto', {
+          new NextRequest('http://internal/api/telegram/auto', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -151,7 +152,7 @@ export async function finalizeDirectOrderPayment(
         );
       } else {
         apiRes = await executeFzrOrder(
-          new Request('http://internal/api/order', {
+          new NextRequest('http://internal/api/order', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
