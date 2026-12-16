@@ -1553,10 +1553,7 @@ export default function TopupPage() {
                             : 'bg-[#241C61]/85 border border-[#C3A9E0]/20 hover:border-[#C3A9E0]/55'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden shadow">
-                          <img
-                            src="/nav-wallet.jpg"
-                            alt="Wallet"
+                        <div className="w-11 h-11 flex items-center justify-center">`n                          <img`n                            src="/wallet-clean.png"`n                            alt="Wallet"
                             className="w-full h-full object-contain"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
