@@ -3,6 +3,7 @@ import { createMMPayClient, finalizeDirectOrderPayment, finalizeSuccessPayment }
 import { getServiceSupabase } from '../../../../lib/server-supabase';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {

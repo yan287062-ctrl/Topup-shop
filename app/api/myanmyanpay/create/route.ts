@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { checkStoreGuards, getAuthenticatedUser, getServiceSupabase } from '../../../../lib/server-supabase';
 import { createMMPayClient } from '../../../../lib/mmpay';
 import { calculateMmqrFee } from '../../../../lib/mmpay-config';
+import { getJcplayProductListCached } from '../../../../lib/jcplay';
 
 export const runtime = 'nodejs';
 
@@ -136,10 +137,19 @@ export async function POST(request: Request) {
     const offerId = String(order.offer_id || '').trim();
     const gameName = String(order.game_name || '').trim();
     const itemName = String(order.item_name || '').trim();
-    const playerId = String(order.player_id || '').trim();
     const effectiveEmail = user?.email || (order.user_email ? String(order.user_email).trim().toLowerCase() : null);
 
-    if (!gameName || !itemName || !playerId) {
+    const isSmileCoin =
+      Boolean(order.is_smile_coin) ||
+      categoryId.toLowerCase() === 'smileonecode' ||
+      categoryId.toLowerCase() === 'smilecoin';
+
+    const jcProduct = String(order.jc_product || 'smileonecode').trim();
+    const orderQty = Math.min(20, Math.max(1, Math.floor(Number(order.qty) || 1)));
+    const rawPlayerId = String(order.player_id || '').trim();
+    const playerId = isSmileCoin ? (rawPlayerId || effectiveEmail || 'SmileCoin-MMQR') : rawPlayerId;
+
+    if (!gameName || !itemName || !playerId || (isSmileCoin && !offerId)) {
       return NextResponse.json({ ok: false, error: 'Missing required game order details.' }, { status: 400 });
     }
 
@@ -183,7 +193,38 @@ export async function POST(request: Request) {
     }
 
     let verifiedPrice = Math.floor(Number(order.item_price || 0));
-    if (offerId) {
+
+    if (isSmileCoin) {
+      // Smile Coin အတွက် JCPlay Live Price နဲ့ Server-side ဈေးအမှန် ပြန်စစ်မယ်
+      const listRes = await getJcplayProductListCached(jcProduct);
+      const rawData: any = listRes?.data;
+      const prodList: any[] = Array.isArray(rawData?.data?.product)
+        ? rawData.data.product
+        : Array.isArray(rawData?.product)
+          ? rawData.product
+          : [];
+      const foundProd = prodList.find((p: any) => String(p.id) === String(offerId));
+
+      if (!foundProd || !Number(foundProd.price)) {
+        return NextResponse.json(
+          { ok: false, error: 'Invalid Smile Coin package or live price unavailable.' },
+          { status: 400 }
+        );
+      }
+
+      const { data: cfg } = await supabase
+        .from('game_prices')
+        .select('price')
+        .eq('id', '__pricing_config__')
+        .maybeSingle();
+
+      const cfgPrice = cfg ? Number(cfg.price) : 0;
+      const rateMmk = cfgPrice > 1000 ? cfgPrice : 4500;
+      const unitUsd = Number(foundProd.price);
+      const minServerUnitMmk = Math.ceil((unitUsd * rateMmk * 1.02) / 100) * 100;
+      const safeUnitMmk = Math.max(minServerUnitMmk, verifiedPrice);
+      verifiedPrice = safeUnitMmk * orderQty;
+    } else if (offerId) {
       const scopedId = categoryId ? `${categoryId}__${offerId}` : offerId;
       const { data: dbPrice } = await supabase
         .from('game_prices')
@@ -224,7 +265,7 @@ export async function POST(request: Request) {
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     const orderPayload = {
       game_name: gameName,
-      category_id: categoryId,
+      category_id: isSmileCoin ? jcProduct : categoryId,
       offer_id: offerId,
       item_name: itemName,
       item_price: verifiedPrice,
@@ -236,6 +277,9 @@ export async function POST(request: Request) {
       is_gift_card: Boolean(order.is_gift_card),
       is_telegram: Boolean(order.is_telegram),
       is_manual_only: Boolean(order.is_manual_only),
+      is_smile_coin: isSmileCoin,
+      jc_product: isSmileCoin ? jcProduct : undefined,
+      qty: orderQty,
       user_email: effectiveEmail,
     };
 

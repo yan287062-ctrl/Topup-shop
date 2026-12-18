@@ -3,6 +3,7 @@ import { getAuthenticatedUser, getServiceSupabase } from '../../../../lib/server
 import { createMMPayClient, finalizeDirectOrderPayment, finalizeSuccessPayment } from '../../../../lib/mmpay';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   try {

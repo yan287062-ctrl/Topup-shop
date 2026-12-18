@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { MMPaySDK } from 'mmpay-node-sdk';
 import { getServiceSupabase } from './server-supabase';
+import { createJcplayOrder, queryJcplayOrder } from './jcplay';
 import { POST as executeFzrOrder } from '../app/api/order/route';
 import { POST as executeTelegramOrder } from '../app/api/telegram/auto/route';
 
@@ -92,14 +93,20 @@ export async function finalizeDirectOrderPayment(
   const isManualOnly = Boolean(payload.is_manual_only);
   const isTelegram = Boolean(payload.is_telegram);
   const isGiftCard = Boolean(payload.is_gift_card);
+  const isSmileCoin =
+    Boolean(payload.is_smile_coin) ||
+    String(payload.category_id || '').toLowerCase() === 'smileonecode' ||
+    String(payload.category_id || '').toLowerCase() === 'smilecoin';
+
   const slipRef = `MMQR:${transactionRefId || mmpayOrderId}`;
+  const basePlayerId = payload.saved_player_id || payload.player_id || row.user_email || 'MMQR-Customer';
 
   const { data: insertedOrder, error: insertErr } = await supabase
     .from('orders')
     .insert([
       {
-        game_name: payload.game_name || 'Game Top-up',
-        player_id: payload.saved_player_id || payload.player_id || '',
+        game_name: payload.game_name || (isSmileCoin ? 'Smile coin' : 'Game Top-up'),
+        player_id: basePlayerId,
         zone_id: payload.zone_id || null,
         item_name: payload.item_name || '',
         price: Number(row.amount || payload.item_price || 0),
@@ -126,6 +133,7 @@ export async function finalizeDirectOrderPayment(
   }
 
   const dbOrderId = insertedOrder.id;
+  const paidTotalMmk = Number(row.amount || 0) + Number(row.fee || 0);
   let fulfillmentResult: any = {
     status: 'pending',
     dbOrderId,
@@ -134,7 +142,158 @@ export async function finalizeDirectOrderPayment(
     note: '⏳ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ — Admin မှ မိနစ်ပိုင်းအတွင်း ဖြည့်သွင်းပေးပါမည်။',
   };
 
-  if (!isManualOnly) {
+  if (isSmileCoin) {
+    // ==================== JCPLAY SMILE COIN AUTO CODE VIA MMQR ====================
+    const reqId = `mmqr-${mmpayOrderId}`;
+    const jcProduct = String(payload.jc_product || 'smileonecode').trim();
+    const jcProductId = String(payload.offer_id || '').trim();
+    const jcQty = Math.min(20, Math.max(1, Math.floor(Number(payload.qty) || 1)));
+
+    try {
+      let jcRes = await createJcplayOrder({
+        product: jcProduct,
+        productid: jcProductId,
+        qty: jcQty,
+        order_request_id: reqId,
+      });
+      const createStatus = jcRes.status;
+
+      if (createStatus === 202) {
+        for (let i = 0; i < 8; i++) {
+          if (jcRes.status !== 202 && jcRes.status !== 429) break;
+          const waitSec = jcRes.retryAfter ? Math.min(Number(jcRes.retryAfter), 4) : 3;
+          await new Promise((r) => setTimeout(r, waitSec * 1000));
+          jcRes = await queryJcplayOrder(reqId);
+        }
+      }
+
+      const isSuccess =
+        jcRes.status === 200 &&
+        Array.isArray(jcRes.data?.codes) &&
+        jcRes.data.codes.length > 0 &&
+        (!jcRes.data?.status || jcRes.data.status === 200);
+
+      if (isSuccess) {
+        const codes: string[] = jcRes.data.codes;
+        const providerRef = String(jcRes.data?.order_id || reqId);
+
+        await supabase
+          .from('orders')
+          .update({
+            status: 'done',
+            player_id: `${basePlayerId} | Code: ${codes.join(', ')}`,
+            zone_id: codes.join(' | '),
+          })
+          .eq('id', dbOrderId);
+
+        fulfillmentResult = {
+          status: 'done',
+          dbOrderId,
+          providerRef,
+          requestId: reqId,
+          codes,
+          note: '⚡ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ! သင့် Smile Coin Code ကို အောက်တွင် Copy ကူးယူနိုင်ပါပြီ။',
+        };
+
+        await notifyAdminTelegram(
+          `🧾 <b>MMQR SMILE COIN AUTO-CODE (SUCCESS)</b>\n` +
+            `━━━━━━━━━━━━━━━━━━━━\n` +
+            `🆔 <b>Order ID :</b> <code>#${dbOrderId}</code>\n` +
+            `🔗 <b>MMQR Ref :</b> <code>${transactionRefId || mmpayOrderId}</code>\n` +
+            `🔗 <b>JCPlay ID :</b> <code>${providerRef}</code>\n` +
+            `📦 <b>Package :</b> ${payload.item_name} (x${jcQty})\n` +
+            `👤 <b>Customer :</b> ${row.user_email || basePlayerId}\n` +
+            `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK (${vendor || 'MMQR'})\n` +
+            `🎟️ <b>Code :</b> <code>${codes.join('\n')}</code>\n` +
+            `✅ <b>Status : COMPLETED</b>`
+        );
+      } else {
+        const isAmbiguous =
+          jcRes.status === 202 ||
+          (createStatus === 202 &&
+            (jcRes.status === 429 || jcRes.status === 500 || jcRes.status === 503)) ||
+          createStatus === 409 ||
+          createStatus === 500 ||
+          createStatus === 503;
+
+        if (isAmbiguous) {
+          await supabase
+            .from('orders')
+            .update({
+              status: 'processing',
+              player_id: `${basePlayerId} | PendingReq: ${reqId}`,
+            })
+            .eq('id', dbOrderId);
+
+          fulfillmentResult = {
+            status: 'processing',
+            dbOrderId,
+            requestId: reqId,
+            codes: [],
+            note: `✅ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ — Supplier ဘက်မှ Code ထုတ်ပေးနေဆဲဖြစ်ပါသည် (Order #${dbOrderId})။ ခဏအကြာ Order History တွင် ပြန်ကြည့်နိုင်ပြီး မရောက်ပါက Admin ထံ ဆက်သွယ်ပေးပါ။`,
+          };
+
+          await notifyAdminTelegram(
+            `⏳ <b>MMQR SMILE COIN PENDING (QUERY NEEDED)</b>\n` +
+              `🆔 <b>Order ID :</b> <code>#${dbOrderId}</code>\n` +
+              `🔗 <b>ReqID :</b> <code>${reqId}</code>\n` +
+              `🔗 <b>MMQR Ref :</b> <code>${transactionRefId || mmpayOrderId}</code>\n` +
+              `📦 <b>Package :</b> ${payload.item_name}\n` +
+              `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK\n` +
+              `📡 <b>JCPlay Status :</b> <code>${jcRes.status}</code>`
+          );
+        } else {
+          const errMsg = jcRes.data?.message || `HTTP ${jcRes.status}`;
+          await supabase.from('orders').update({ status: 'pending' }).eq('id', dbOrderId);
+
+          fulfillmentResult = {
+            status: 'pending_manual',
+            dbOrderId,
+            requestId: reqId,
+            codes: [],
+            error: errMsg,
+            note: `✅ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ (Order #${dbOrderId}) — Auto Code ခေတ္တနှောင့်နှေးနေ၍ Admin မှ ချက်ချင်း ထုတ်ပေးပါမည်။`,
+          };
+
+          await notifyAdminTelegram(
+            `⚠️ <b>PAID VIA MMQR — SMILE COIN API FAILED</b>\n` +
+              `🆔 <b>Order ID :</b> <code>#${dbOrderId}</code>\n` +
+              `🔗 <b>MMQR Ref :</b> <code>${transactionRefId || mmpayOrderId}</code>\n` +
+              `📦 <b>Package :</b> ${payload.item_name} (ID: ${jcProductId})\n` +
+              `👤 <b>Customer :</b> ${row.user_email || basePlayerId}\n` +
+              `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK\n` +
+              `❌ <b>JCPlay Error :</b> <code>${errMsg}</code>\n` +
+              `⚡ Admin Panel တွင် ဝင်ရောက်စစ်ဆေးပေးပါ။`
+          );
+        }
+      }
+    } catch (err: any) {
+      await supabase
+        .from('orders')
+        .update({
+          status: 'processing',
+          player_id: `${basePlayerId} | PendingReq: ${reqId}`,
+        })
+        .eq('id', dbOrderId);
+
+      fulfillmentResult = {
+        status: 'processing',
+        dbOrderId,
+        requestId: reqId,
+        codes: [],
+        error: err?.message || 'JCPlay connection timeout',
+        note: `✅ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ (Order #${dbOrderId}) — Admin မှ စစ်ဆေးပြီး Code ပို့ပေးပါမည်။`,
+      };
+
+      await notifyAdminTelegram(
+        `⚠️ <b>MMQR SMILE COIN TIMEOUT (CHECK BEFORE RETRY)</b>\n` +
+          `🆔 <b>Order ID :</b> <code>#${dbOrderId}</code>\n` +
+          `🔗 <b>ReqID :</b> <code>${reqId}</code>\n` +
+          `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK\n` +
+          `❌ <b>Error :</b> <code>${err?.message || 'Timeout'}</code>`
+      );
+    }
+  } else if (!isManualOnly) {
     try {
       let apiRes: Response;
       if (isTelegram) {
@@ -216,7 +375,7 @@ export async function finalizeDirectOrderPayment(
             `🎮 <b>Product :</b> ${payload.game_name}\n` +
             `📦 <b>Package :</b> ${payload.item_name}\n` +
             `👤 <b>Account :</b> <code>${payload.target_account || payload.player_id}</code>\n` +
-            `💰 <b>Paid :</b> ${(Number(row.amount || 0) + Number(row.fee || 0)).toLocaleString()} MMK (${vendor || 'MMQR'})\n` +
+            `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK (${vendor || 'MMQR'})\n` +
             `✅ <b>Status : COMPLETED</b>`
         );
       } else {
@@ -237,7 +396,7 @@ export async function finalizeDirectOrderPayment(
             `🔗 <b>MMQR Ref :</b> <code>${transactionRefId || mmpayOrderId}</code>\n` +
             `🎮 <b>Product :</b> ${payload.game_name} — ${payload.item_name}\n` +
             `👤 <b>Account :</b> <code>${payload.target_account || payload.player_id}</code>\n` +
-            `💰 <b>Paid :</b> ${(Number(row.amount || 0) + Number(row.fee || 0)).toLocaleString()} MMK\n` +
+            `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK\n` +
             `❌ <b>API Error :</b> <code>${errMsg}</code>\n` +
             `⚡ Admin Panel တွင် ဝင်ရောက်ဖြည့်သွင်းပေးပါ။`
         );
@@ -260,7 +419,7 @@ export async function finalizeDirectOrderPayment(
         `🎮 <b>Product :</b> ${payload.game_name}\n` +
         `📦 <b>Package :</b> ${payload.item_name}\n` +
         `👤 <b>Account :</b> <code>${payload.target_account || payload.player_id}</code>\n` +
-        `💰 <b>Paid :</b> ${(Number(row.amount || 0) + Number(row.fee || 0)).toLocaleString()} MMK\n` +
+        `💰 <b>Paid :</b> ${paidTotalMmk.toLocaleString()} MMK\n` +
         `✅ <i>ငွေဝင်ပြီးသားဖြစ်ပါသည် — Admin Panel တွင် ဖြည့်သွင်းပေးပါ။</i>`
     );
   }

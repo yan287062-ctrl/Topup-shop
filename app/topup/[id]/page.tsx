@@ -132,6 +132,8 @@ export default function TopupPage() {
   const [mmqrGenerating, setMmqrGenerating] = useState(false);
   const [mmqrCancelling, setMmqrCancelling] = useState(false);
   const [mmqrError, setMmqrError] = useState('');
+  const [mmqrFulfilling, setMmqrFulfilling] = useState(false);
+  const fulfillWaitRef = useRef(0);
 
   const [issuedCodes, setIssuedCodes] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -200,17 +202,27 @@ export default function TopupPage() {
       const status = data?.payment?.status;
 
       if (status === 'SUCCESS') {
-        const fr = data?.payment?.fulfillmentResult || {};
+        const fr = data?.payment?.fulfillmentResult;
+        // Webhook က JCPlay ဆီ Code ဝယ်နေတုန်းဆိုရင် Code ရောက်တဲ့အထိ ခဏစောင့်ပေးမယ်
+        if (!fr && fulfillWaitRef.current < 15) {
+          fulfillWaitRef.current += 1;
+          setMmqrFulfilling(true);
+          return;
+        }
+        fulfillWaitRef.current = 0;
+        setMmqrFulfilling(false);
         setActiveDirectMmqr(null);
         saveDirectMmqrCache(null);
-        if (Array.isArray(fr.codes) && fr.codes.length > 0) {
+        if (Array.isArray(fr?.codes) && fr.codes.length > 0) {
           setIssuedCodes(fr.codes);
         }
         setAutoTopupNote(
-          fr.note || '⚡ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ! အော်ဒါကို အလိုအလျောက် ဖြည့်သွင်းပေးပြီးပါပြီ။'
+          fr?.note || '⚡ MMQR ငွေပေးချေမှု အောင်မြင်ပါပြီ! အော်ဒါကို အလိုအလျောက် ဖြည့်သွင်းပေးပြီးပါပြီ။'
         );
         setOrderSuccess(true);
       } else if (status === 'EXPIRED' || status === 'CANCELLED' || status === 'FAILED') {
+        fulfillWaitRef.current = 0;
+        setMmqrFulfilling(false);
         setActiveDirectMmqr(null);
         saveDirectMmqrCache(null);
         setMmqrError(`Payment ${status.toLowerCase()}. Please try again.`);
@@ -517,7 +529,7 @@ export default function TopupPage() {
 
   const isFormValid = (() => {
     if (!selectedPkg || !paymentMethod) return false;
-    if (id === 'smile-coin') return paymentMethod === 'wallet';
+    if (id === 'smile-coin') return paymentMethod === 'wallet' || paymentMethod === 'mmqr';
     return isAccountValid;
   })();
 
@@ -547,9 +559,17 @@ export default function TopupPage() {
     }
 
     setMmqrError('');
+    setMmqrFulfilling(false);
+    fulfillWaitRef.current = 0;
     setMmqrGenerating(true);
     try {
-      const savedPlayerId = isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId;
+      const isSmileCoin = id === 'smile-coin';
+      const effectivePlayerId = isSmileCoin
+        ? userId.trim() || userEmail || 'SmileCoin-MMQR'
+        : userId;
+      const savedPlayerId = isTelegramGame
+        ? `@${userId.trim().replace(/^@+/, '')}`
+        : effectivePlayerId;
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
@@ -561,11 +581,13 @@ export default function TopupPage() {
           clientToken: activeDirectMmqr?.clientToken,
           order: {
             game_name: game.name,
-            category_id: game.fzrCat || game.dbCat,
-            offer_id: extractOfferId(selectedPkg),
+            category_id: isSmileCoin ? 'smileonecode' : game.fzrCat || game.dbCat,
+            offer_id: isSmileCoin
+              ? String(selectedPkg.jcProductId || selectedPkg.id)
+              : extractOfferId(selectedPkg),
             item_name: selectedPkg.name,
             item_price: subtotalPrice,
-            player_id: userId,
+            player_id: effectivePlayerId,
             saved_player_id: savedPlayerId,
             zone_id: zoneId || '',
             extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
@@ -573,6 +595,9 @@ export default function TopupPage() {
             is_gift_card: isGiftCardGame,
             is_telegram: isTelegramGame,
             is_manual_only: isManualOnlyGame,
+            is_smile_coin: isSmileCoin,
+            jc_product: isSmileCoin ? 'smileonecode' : undefined,
+            qty: 1,
             user_email: userEmail || null,
           },
         }),
@@ -611,6 +636,8 @@ export default function TopupPage() {
           clientToken: activeDirectMmqr.clientToken,
         }),
       });
+      fulfillWaitRef.current = 0;
+      setMmqrFulfilling(false);
       setActiveDirectMmqr(null);
       saveDirectMmqrCache(null);
     } catch {
@@ -706,7 +733,7 @@ export default function TopupPage() {
       // ==================== 1. SMILE COIN AUTO CODE ====================
       if (id === 'smile-coin') {
         if (paymentMethod !== 'wallet') {
-          alert('Smile Coin Auto-Code ဝယ်ယူရန် Wallet ကို ရွေးချယ်ပေးပါ။');
+          alert('Smile Coin Auto-Code ဝယ်ယူရန် MMQR သို့မဟုတ် Wallet ကို ရွေးချယ်ပေးပါ။');
           setIsUploading(false);
           return;
         }
@@ -731,6 +758,17 @@ export default function TopupPage() {
         });
 
         const { rawText, json: autoData } = await safeParseResponse(autoRes);
+
+        if (autoRes.status === 202 || autoData?.pending) {
+          setAutoTopupNote(
+            `⏳ Order Processing ဖြစ်နေပါသည် (ID: #${autoData?.orderId || 'N/A'}) — Supplier ဘက်မှ Code ထုတ်ပေးနေဆဲဖြစ်၍ ခဏအကြာ Order History တွင် ပြန်ကြည့်ပေးပါ။`
+          );
+          setShowPaymentModal(false);
+          setOrderSuccess(true);
+          setIsUploading(false);
+          return;
+        }
+
         if (!autoRes.ok || !autoData?.ok) {
           const errDetail =
             autoData?.error ||
@@ -756,6 +794,10 @@ export default function TopupPage() {
         }
 
         const codes: string[] = autoData.codes || [];
+        if (typeof autoData.newBalance === 'number') {
+          setWalletBalance(autoData.newBalance);
+        }
+
         await sendTelegramText(
           buildReceiptHtml({
             orderId: autoData.orderId || Date.now().toString().slice(-6),
@@ -1469,22 +1511,24 @@ export default function TopupPage() {
 
                 {/* 2 Split Pill Tabs */}
                 <div className="grid grid-cols-2 gap-3 mb-4">
-                  {id !== 'smile-coin' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentTab('direct');
-                        if (paymentMethod === 'wallet') setPaymentMethod('');
-                      }}
-                      className={`py-3 px-4 rounded-full text-xs md:text-sm font-black transition-all ${
-                        paymentTab === 'direct'
-                          ? primaryGlassBtn
-                          : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
-                      }`}
-                    >
-                      Direct Payment
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentTab('direct');
+                      if (id === 'smile-coin') {
+                        setPaymentMethod('mmqr');
+                      } else if (paymentMethod === 'wallet') {
+                        setPaymentMethod('');
+                      }
+                    }}
+                    className={`py-3 px-4 rounded-full text-xs md:text-sm font-black transition-all ${
+                      paymentTab === 'direct'
+                        ? primaryGlassBtn
+                        : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
+                    }`}
+                  >
+                    {id === 'smile-coin' ? 'Direct MMQR (Auto)' : 'Direct Payment'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1492,8 +1536,6 @@ export default function TopupPage() {
                       setPaymentMethod('wallet');
                     }}
                     className={`py-3 px-4 rounded-full text-xs md:text-sm font-black transition-all ${
-                      id === 'smile-coin' ? 'col-span-2' : ''
-                    } ${
                       paymentTab === 'wallet'
                         ? primaryGlassBtn
                         : 'bg-[#241C61]/85 border border-[#C3A9E0]/25 text-[#C3A9E0] hover:text-white'
@@ -1503,10 +1545,13 @@ export default function TopupPage() {
                   </button>
                 </div>
 
-                {/* Direct Payment Methods Grid (4 cols + MMQR row 2) */}
-                {paymentTab === 'direct' && id !== 'smile-coin' ? (
+                {/* Direct Payment Methods Grid (4 cols + MMQR row 2; Smile Coin -> MMQR only) */}
+                {paymentTab === 'direct' ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {directPaymentMethods.map((pm) => {
+                    {(id === 'smile-coin'
+                      ? directPaymentMethods.filter((pm) => pm.id === 'mmqr')
+                      : directPaymentMethods
+                    ).map((pm) => {
                       const isSelected = paymentMethod === pm.id;
                       return (
                         <button
@@ -1554,15 +1599,15 @@ export default function TopupPage() {
                         }`}
                       >
                         <div className="w-11 h-11 flex items-center justify-center">
-  <img
-    src="/wallet-clean.png"
-    alt="Wallet"
-    className="w-full h-full object-contain"
-    onError={(e) => {
-      e.currentTarget.src = '/painggyi-logo-clear.png';
-    }}
-  />
-</div>
+                          <img
+                            src="/wallet-clean.png"
+                            alt="Wallet"
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              e.currentTarget.src = '/painggyi-logo-clear.png';
+                            }}
+                          />
+                        </div>
                         <span className="text-[11px] font-bold text-white">Paing Gyi Wallet</span>
                         <span className="text-[10px] font-semibold text-emerald-300">Free admin</span>
                       </button>
@@ -1685,6 +1730,11 @@ export default function TopupPage() {
       {activeDirectMmqr && (
         <div className="fixed inset-0 z-[65] flex items-center justify-center bg-[#191252]/90 px-4 backdrop-blur-sm overflow-y-auto py-6">
           <div className="w-full max-w-lg">
+            {mmqrFulfilling && (
+              <div className="mb-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 px-4 py-3 text-center text-xs font-black text-emerald-200 animate-pulse">
+                ⚡ MMQR ငွေလက်ခံရရှိပြီးပါပြီ! Voucher Code ထုတ်ပေးနေပါသည် ခဏစောင့်ပါ...
+              </div>
+            )}
             <MyanMyanPayQRCard
               payment={activeDirectMmqr}
               title={activeDirectMmqr.summaryTitle || `${game.name} (MMQR)`}
@@ -1692,6 +1742,8 @@ export default function TopupPage() {
               cancelling={mmqrCancelling}
               onCancel={handleCancelDirectMmqr}
               onExpired={() => {
+                fulfillWaitRef.current = 0;
+                setMmqrFulfilling(false);
                 setActiveDirectMmqr(null);
                 saveDirectMmqrCache(null);
                 setMmqrError('MMQR code expired (15 mins). Please click Pay Now to create a new QR.');
