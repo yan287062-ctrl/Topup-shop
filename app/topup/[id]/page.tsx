@@ -373,8 +373,38 @@ export default function TopupPage() {
     };
 
     if (id === 'smile-coin') {
-      setDisplayPackages(game.packages || []);
-      setIsLoadingPrices(false);
+      const fetchSmilePrices = async () => {
+        setIsLoadingPrices(true);
+        try {
+          const { data, error } = await supabase
+            .from('game_prices')
+            .select('*')
+            .ilike('category', 'smileCoin');
+
+          if (!error && data && data.length > 0) {
+            const validRows = data
+              .map((row: any) => ({
+                ...row,
+                jcProductId: extractOfferId(row),
+              }))
+              .filter((row: any) => /^\d+$/.test(row.jcProductId))
+              .sort((a: any, b: any) => Number(a.price) - Number(b.price));
+
+            if (validRows.length > 0) {
+              setDisplayPackages(validRows);
+              setIsLoadingPrices(false);
+              return;
+            }
+          }
+          setDisplayPackages(game.packages || []);
+        } catch {
+          setDisplayPackages(game.packages || []);
+        } finally {
+          setIsLoadingPrices(false);
+        }
+      };
+
+      fetchSmilePrices();
       fetchRealOrderCount();
       return;
     }
@@ -583,7 +613,7 @@ export default function TopupPage() {
             game_name: game.name,
             category_id: isSmileCoin ? 'smileonecode' : game.fzrCat || game.dbCat,
             offer_id: isSmileCoin
-              ? String(selectedPkg.jcProductId || selectedPkg.id)
+              ? String(selectedPkg.jcProductId || extractOfferId(selectedPkg))
               : extractOfferId(selectedPkg),
             item_name: selectedPkg.name,
             item_price: subtotalPrice,
@@ -750,7 +780,7 @@ export default function TopupPage() {
             userEmail,
             accountInfo: userId || userEmail,
             product: 'smileonecode',
-            productid: selectedPkg.jcProductId || selectedPkg.id,
+            productid: selectedPkg.jcProductId || extractOfferId(selectedPkg),
             itemName: selectedPkg.name,
             sellPriceMmk: selectedPkg.price,
             qty: 1,
