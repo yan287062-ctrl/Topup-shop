@@ -13,44 +13,56 @@ interface OfferItemResult {
   detail?: string;
 }
 
-const REGION_FLAGS: Record<string, { name: string; flag: string }> = {
-  MM: { name: 'Myanmar', flag: '🇲🇲' },
-  ID: { name: 'Indonesia', flag: '🇮🇩' },
-  MY: { name: 'Malaysia', flag: '🇲🇾' },
-  SG: { name: 'Singapore', flag: '🇸🇬' },
-  PH: { name: 'Philippines', flag: '🇵🇭' },
-  TH: { name: 'Thailand', flag: '🇹🇭' },
-  VN: { name: 'Vietnam', flag: '🇻🇳' },
-  KH: { name: 'Cambodia', flag: '🇰🇭' },
-  LA: { name: 'Laos', flag: '🇱🇦' },
-  BR: { name: 'Brazil', flag: '🇧🇷' },
-  RU: { name: 'Russia', flag: '🇷🇺' },
-  TR: { name: 'Turkey', flag: '🇹🇷' },
-  US: { name: 'United States', flag: '🇺🇸' },
-  JP: { name: 'Japan', flag: '🇯🇵' },
-  KR: { name: 'South Korea', flag: '🇰🇷' },
-  IN: { name: 'India', flag: '🇮🇳' },
-  BD: { name: 'Bangladesh', flag: '🇧🇩' },
-  NP: { name: 'Nepal', flag: '🇳🇵' },
-  GLOBAL: { name: 'Global', flag: '🌐' },
-};
+const REGIONS: { code: string; name: string; flag: string; aliases: string[] }[] = [
+  { code: 'MM', name: 'Myanmar', flag: '🇲🇲', aliases: ['myanmar', 'burma'] },
+  { code: 'ID', name: 'Indonesia', flag: '🇮🇩', aliases: ['indonesia'] },
+  { code: 'MY', name: 'Malaysia', flag: '🇲🇾', aliases: ['malaysia'] },
+  { code: 'SG', name: 'Singapore', flag: '🇸🇬', aliases: ['singapore'] },
+  { code: 'PH', name: 'Philippines', flag: '🇵🇭', aliases: ['philippines'] },
+  { code: 'TH', name: 'Thailand', flag: '🇹🇭', aliases: ['thailand'] },
+  { code: 'VN', name: 'Vietnam', flag: '🇻🇳', aliases: ['vietnam', 'viet nam'] },
+  { code: 'KH', name: 'Cambodia', flag: '🇰🇭', aliases: ['cambodia'] },
+  { code: 'LA', name: 'Laos', flag: '🇱🇦', aliases: ['laos', 'lao'] },
+  { code: 'BN', name: 'Brunei', flag: '🇧🇳', aliases: ['brunei'] },
+  { code: 'BR', name: 'Brazil', flag: '🇧🇷', aliases: ['brazil'] },
+  { code: 'RU', name: 'Russia', flag: '🇷🇺', aliases: ['russia', 'russian'] },
+  { code: 'TR', name: 'Turkey', flag: '🇹🇷', aliases: ['turkey', 'turkiye', 'türkiye'] },
+  { code: 'US', name: 'United States', flag: '🇺🇸', aliases: ['united states', 'usa'] },
+  { code: 'JP', name: 'Japan', flag: '🇯🇵', aliases: ['japan'] },
+  { code: 'KR', name: 'South Korea', flag: '🇰🇷', aliases: ['korea'] },
+  { code: 'IN', name: 'India', flag: '🇮🇳', aliases: ['india'] },
+  { code: 'BD', name: 'Bangladesh', flag: '🇧🇩', aliases: ['bangladesh'] },
+  { code: 'NP', name: 'Nepal', flag: '🇳🇵', aliases: ['nepal'] },
+  { code: 'PK', name: 'Pakistan', flag: '🇵🇰', aliases: ['pakistan'] },
+  { code: 'TW', name: 'Taiwan', flag: '🇹🇼', aliases: ['taiwan'] },
+  { code: 'HK', name: 'Hong Kong', flag: '🇭🇰', aliases: ['hong kong'] },
+  { code: 'AU', name: 'Australia', flag: '🇦🇺', aliases: ['australia'] },
+  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', aliases: ['united kingdom', 'uk'] },
+  { code: 'CA', name: 'Canada', flag: '🇨🇦', aliases: ['canada'] },
+];
 
 async function fetchJsonWithTimeout(
   url: string,
-  headers: Record<string, string> = {},
-  timeoutMs = 8000
+  options: {
+    method?: 'GET' | 'POST';
+    headers?: Record<string, string>;
+    body?: string;
+    timeoutMs?: number;
+  } = {}
 ): Promise<{ ok: boolean; status: number; data: any }> {
+  const { method = 'GET', headers = {}, body, timeoutMs = 8000 } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      method: 'GET',
+      method,
       headers: {
         Accept: 'application/json, text/plain, */*',
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
         ...headers,
       },
+      body,
       cache: 'no-store',
       signal: controller.signal,
     });
@@ -67,38 +79,46 @@ async function fetchJsonWithTimeout(
   }
 }
 
-function getRegionInfo(codeRaw?: string) {
-  const code = String(codeRaw || '').trim().toUpperCase();
-  if (!code) return { code: '', name: '', flag: '🌐' };
-  const found = REGION_FLAGS[code];
-  return {
-    code,
-    name: found ? found.name : code,
-    flag: found ? found.flag : '🌐',
-  };
+function getRegionInfo(rawValue?: string) {
+  const cleaned = String(rawValue || '').trim();
+  if (!cleaned) return { code: 'GLOBAL', name: 'Global', flag: '🌐' };
+
+  const upper = cleaned.toUpperCase();
+  const lower = cleaned.toLowerCase();
+
+  const byCode = REGIONS.find((r) => r.code === upper);
+  if (byCode) return { code: byCode.code, name: byCode.name, flag: byCode.flag };
+
+  const byAlias = REGIONS.find((r) => r.aliases.some((a) => lower.includes(a)));
+  if (byAlias) return { code: byAlias.code, name: byAlias.name, flag: byAlias.flag };
+
+  return { code: upper.slice(0, 12), name: cleaned, flag: '🌐' };
 }
 
-function flattenMobapayGoods(shopInfo: any): any[] {
-  const items: any[] = [];
-  if (!shopInfo || typeof shopInfo !== 'object') return items;
+function flattenMobapayGoods(shopInfo: any): { shelfGoods: any[]; allGoods: any[] } {
+  const shelfGoods: any[] = [];
+  const listGoods: any[] = [];
 
-  if (Array.isArray(shopInfo.good_list)) {
-    items.push(...shopInfo.good_list);
-  }
-  if (Array.isArray(shopInfo.shelf_location)) {
-    for (const shelf of shopInfo.shelf_location) {
-      const shelfTitle = String(shelf?.title || shelf?.name || '');
-      const list = Array.isArray(shelf?.goods)
-        ? shelf.goods
-        : Array.isArray(shelf?.good_list)
-          ? shelf.good_list
-          : [];
-      for (const g of list) {
-        items.push({ ...g, __shelfTitle: shelfTitle });
+  if (shopInfo && typeof shopInfo === 'object') {
+    if (Array.isArray(shopInfo.shelf_location)) {
+      for (const shelf of shopInfo.shelf_location) {
+        const shelfTitle = String(shelf?.title || shelf?.name || '');
+        const list = Array.isArray(shelf?.goods)
+          ? shelf.goods
+          : Array.isArray(shelf?.good_list)
+            ? shelf.good_list
+            : [];
+        for (const g of list) {
+          shelfGoods.push({ ...g, __shelfTitle: shelfTitle });
+        }
       }
     }
+    if (Array.isArray(shopInfo.good_list)) {
+      listGoods.push(...shopInfo.good_list);
+    }
   }
-  return items;
+
+  return { shelfGoods, allGoods: [...shelfGoods, ...listGoods] };
 }
 
 function resolveGoodStatus(good: any): { status: OfferStatus; detail?: string } {
@@ -106,15 +126,12 @@ function resolveGoodStatus(good: any): { status: OfferStatus; detail?: string } 
 
   const gl = good.goods_limit || good.limit_info || null;
   if (gl && typeof gl === 'object') {
-    if (gl.reached_limit === true || gl.is_reached === true) {
-      return { status: 'used', detail: 'Already purchased' };
-    }
-    if (typeof gl.remain_num === 'number' && gl.remain_num <= 0) {
-      return { status: 'used', detail: '0 remaining' };
+    if (gl.reached_limit === true || gl.is_reached === true || gl.app_limit_is_over === true) {
+      return { status: 'used' };
     }
     if (typeof gl.limit_num === 'number' && typeof gl.bought_num === 'number' && gl.limit_num > 0) {
       if (gl.bought_num >= gl.limit_num) {
-        return { status: 'used', detail: `${gl.bought_num}/${gl.limit_num} bought` };
+        return { status: 'used', detail: `${gl.bought_num}/${gl.limit_num}` };
       }
       return { status: 'available', detail: `${gl.limit_num - gl.bought_num} left` };
     }
@@ -126,47 +143,38 @@ function resolveGoodStatus(good: any): { status: OfferStatus; detail?: string } 
   if (good.reached_limit === true || good.is_limit === true || good.buy_status === 0) {
     return { status: 'used' };
   }
-  if (typeof good.remain_times === 'number') {
-    return good.remain_times > 0
-      ? { status: 'available', detail: `${good.remain_times} left` }
-      : { status: 'used' };
-  }
 
   return { status: 'available' };
 }
 
-function parseMobapayOffers(goods: any[]): {
+function parseMobapayOffers(shopInfo: any): {
   doubleDiamonds: OfferItemResult[];
   bundles: OfferItemResult[];
 } {
+  const { shelfGoods, allGoods } = flattenMobapayGoods(shopInfo);
+
+  const labelText = (g: any) => {
+    if (typeof g?.label === 'string') return g.label;
+    if (g?.label && typeof g.label === 'object') {
+      return `${g.label.title || ''} ${g.label.caption || ''}`;
+    }
+    return '';
+  };
+
   const textOf = (g: any) =>
-    `${g?.title || ''} ${g?.name || ''} ${g?.label || ''} ${g?.sku || ''} ${g?.__shelfTitle || ''}`
+    `${g?.title || ''} ${g?.name || ''} ${labelText(g)} ${g?.__shelfTitle || ''}`
       .toLowerCase()
       .replace(/\s+/g, ' ');
 
   const findDoubleTier = (baseAmount: number): OfferItemResult => {
-    const plusPattern = new RegExp(`\\b${baseAmount}\\s*\\+\\s*${baseAmount}\\b`);
-    const numPattern = new RegExp(`\\b${baseAmount}\\b`);
+    const exactPlus = new RegExp(`^\\s*${baseAmount}\\s*\\+\\s*${baseAmount}\\b`);
+    const anyPlus = new RegExp(`\\b${baseAmount}\\s*\\+\\s*${baseAmount}\\b`);
 
-    let matched = goods.find((g) => {
-      const txt = textOf(g);
-      if (plusPattern.test(txt)) return true;
-      const isDoubleHint =
-        txt.includes('first') ||
-        txt.includes('double') ||
-        txt.includes('2x') ||
-        g?.label?.toLowerCase?.().includes('2x') ||
-        g?.goods_limit?.reached_limit !== undefined;
-      const bonusMatch = Number(g?.bonus_num || g?.extra_num || 0) === baseAmount;
-      return numPattern.test(txt) && (isDoubleHint || bonusMatch) && !txt.includes('pass') && !txt.includes('bundle');
-    });
-
-    if (!matched) {
-      matched = goods.find((g) => {
-        const title = String(g?.title || '').toLowerCase();
-        return numPattern.test(title) && Boolean(g?.goods_limit) && !title.includes('pass') && !title.includes('bundle');
-      });
-    }
+    // Prioritize "Double Diamonds on First Recharge" shelf first
+    const matched =
+      shelfGoods.find((g) => exactPlus.test(String(g?.title || ''))) ||
+      allGoods.find((g) => anyPlus.test(String(g?.title || ''))) ||
+      allGoods.find((g) => anyPlus.test(textOf(g)));
 
     const res = resolveGoodStatus(matched);
     return {
@@ -183,72 +191,111 @@ function parseMobapayOffers(goods: any[]): {
     label: string,
     sublabel: string,
     matcher: (txt: string) => boolean
-  ): OfferItemResult => {
-    const matched = goods.find((g) => matcher(textOf(g)));
+  ): { item: OfferItemResult; found: boolean } => {
+    const matched = allGoods.find((g) => matcher(textOf(g)));
     const res = resolveGoodStatus(matched);
-    return { key, label, sublabel, status: res.status, detail: res.detail };
+    return {
+      found: Boolean(matched),
+      item: { key, label, sublabel, status: res.status, detail: res.detail },
+    };
   };
 
   const doubleDiamonds: OfferItemResult[] = [50, 150, 250, 500].map(findDoubleTier);
 
+  const weeklyElite = findBundle(
+    'weekly_elite',
+    'Weekly Elite Bundle',
+    '1x / Week Limit',
+    (txt) => txt.includes('weekly') && txt.includes('elite')
+  );
+  const monthlyEpic = findBundle(
+    'monthly_epic',
+    'Monthly Epic Bundle',
+    '1x / Month Limit',
+    (txt) => txt.includes('monthly') && txt.includes('epic')
+  );
+  const weeklyPass = findBundle(
+    'weekly_pass',
+    'Weekly Diamond Pass',
+    'Stackable Pass',
+    (txt) => txt.includes('weekly') && (txt.includes('diamond') || txt.includes('pass')) && !txt.includes('elite')
+  );
+  const twilightPass = findBundle(
+    'twilight_pass',
+    'Twilight Pass',
+    '1x / Account Limit',
+    (txt) => txt.includes('twilight')
+  );
+
   const bundles: OfferItemResult[] = [
-    findBundle(
-      'weekly_elite',
-      'Weekly Elite Bundle',
-      '1x / Week Limit',
-      (txt) => txt.includes('weekly') && txt.includes('elite')
-    ),
-    findBundle(
-      'monthly_epic',
-      'Monthly Epic Bundle',
-      '1x / Month Limit',
-      (txt) => txt.includes('monthly') && txt.includes('epic')
-    ),
-    findBundle(
-      'twilight_pass',
-      'Twilight Pass',
-      '1x / Account Limit',
-      (txt) => txt.includes('twilight')
-    ),
-    findBundle(
-      'weekly_pass',
-      'Weekly Diamond Pass',
-      'Stackable Limit',
-      (txt) => txt.includes('weekly') && (txt.includes('diamond') || txt.includes('pass')) && !txt.includes('elite')
-    ),
+    weeklyElite.item,
+    monthlyEpic.item,
+    weeklyPass.item,
+    ...(twilightPass.found ? [twilightPass.item] : []),
   ];
 
   return { doubleDiamonds, bundles };
 }
 
-async function checkMlbb(userId: string, zoneId: string) {
-  const mobaCountry = process.env.MOBAPAY_COUNTRY?.trim() || 'MY';
-  const isanUrl = `https://api.isan.eu.org/nickname/ml?id=${encodeURIComponent(userId)}&zone=${encodeURIComponent(zoneId)}`;
-  const mobaUrl = `https://api.mobapay.com/api/app_shop?app_id=100000&game_user_key=${encodeURIComponent(userId)}&game_server_key=${encodeURIComponent(zoneId)}&country=${encodeURIComponent(mobaCountry)}&language=en&network=&net=&coupon_id=&shop_id=1001`;
+async function queryMobapayMlbb(userId: string, zoneId: string) {
+  const countries = [
+    process.env.MOBAPAY_COUNTRY?.trim().toUpperCase() || 'PH',
+    'ID',
+    'BR',
+  ].filter((c, i, arr) => Boolean(c) && arr.indexOf(c) === i);
 
-  const [isanRes, mobaRes] = await Promise.all([
-    fetchJsonWithTimeout(isanUrl, {}, 7500),
-    fetchJsonWithTimeout(
-      mobaUrl,
-      {
+  let fallbackUser: { status: number; data: any } | null = null;
+
+  for (const country of countries) {
+    const url = `https://api.mobapay.com/api/app_shop?app_id=100000&game_user_key=${encodeURIComponent(userId)}&game_server_key=${encodeURIComponent(zoneId)}&country=${encodeURIComponent(country)}&language=en&network=&net=&coupon_id=&shop_id=`;
+    const r = await fetchJsonWithTimeout(url, {
+      headers: {
         Origin: 'https://www.mobapay.com',
         Referer: 'https://www.mobapay.com/',
       },
-      8500
-    ),
+      timeoutMs: 8000,
+    });
+
+    const d = r.data?.data;
+    if (r.data?.code === 0 && d?.user_info?.code === 0) {
+      const { allGoods } = flattenMobapayGoods(d?.shop_info);
+      if (allGoods.length > 0) {
+        return { ok: true, status: r.status, data: d, hasGoods: true };
+      }
+      if (!fallbackUser) {
+        fallbackUser = { status: r.status, data: d };
+      }
+    }
+  }
+
+  if (fallbackUser) {
+    return { ok: true, status: fallbackUser.status, data: fallbackUser.data, hasGoods: false };
+  }
+  return { ok: false, status: 0, data: null, hasGoods: false };
+}
+
+async function checkMlbb(userId: string, zoneId: string) {
+  const isanUrl = `https://api.isan.eu.org/nickname/ml?id=${encodeURIComponent(userId)}&zone=${encodeURIComponent(zoneId)}`;
+
+  const [isanRes, mobaRes] = await Promise.all([
+    fetchJsonWithTimeout(isanUrl, { timeoutMs: 7500 }),
+    queryMobapayMlbb(userId, zoneId),
   ]);
 
   const isanName =
+    isanRes.data?.success !== false &&
     isanRes.data?.name &&
     String(isanRes.data.name).toLowerCase() !== 'user not found' &&
     !isanRes.data?.error
       ? String(isanRes.data.name)
       : '';
-  const isanRegion = isanRes.data?.region ? String(isanRes.data.region) : '';
 
-  const mobaData = mobaRes.data?.data;
-  const mobaUserOk = mobaRes.data?.code === 0 && mobaData?.user_info?.code === 0;
-  const mobaName = mobaUserOk && mobaData?.user_info?.user_name ? String(mobaData.user_info.user_name) : '';
+  const isanCountry = String(isanRes.data?.country || isanRes.data?.region || '').trim();
+
+  const mobaName =
+    mobaRes.ok && mobaRes.data?.user_info?.user_name
+      ? String(mobaRes.data.user_info.user_name)
+      : '';
 
   const nickname = isanName || mobaName;
   if (!nickname) {
@@ -268,10 +315,8 @@ async function checkMlbb(userId: string, zoneId: string) {
     );
   }
 
-  const regionInfo = getRegionInfo(isanRegion || mobaData?.user_info?.country || 'GLOBAL');
-  const goods = mobaUserOk ? flattenMobapayGoods(mobaData?.shop_info) : [];
-  const bundleAvailable = goods.length > 0;
-  const offers = bundleAvailable ? parseMobapayOffers(goods) : null;
+  const regionInfo = getRegionInfo(isanCountry);
+  const offers = mobaRes.hasGoods ? parseMobapayOffers(mobaRes.data?.shop_info) : null;
 
   return NextResponse.json({
     ok: true,
@@ -282,7 +327,7 @@ async function checkMlbb(userId: string, zoneId: string) {
     region: regionInfo.code,
     regionName: regionInfo.name,
     flag: regionInfo.flag,
-    bundleSource: bundleAvailable ? 'live' : 'unavailable',
+    bundleSource: mobaRes.hasGoods ? 'live' : 'unavailable',
     doubleDiamonds: offers?.doubleDiamonds || [
       { key: 'double_50', label: '50 + 50 💎', sublabel: 'First Recharge 2x', status: 'unknown' },
       { key: 'double_150', label: '150 + 150 💎', sublabel: 'First Recharge 2x', status: 'unknown' },
@@ -292,72 +337,63 @@ async function checkMlbb(userId: string, zoneId: string) {
     bundles: offers?.bundles || [
       { key: 'weekly_elite', label: 'Weekly Elite Bundle', sublabel: '1x / Week Limit', status: 'unknown' },
       { key: 'monthly_epic', label: 'Monthly Epic Bundle', sublabel: '1x / Month Limit', status: 'unknown' },
-      { key: 'twilight_pass', label: 'Twilight Pass', sublabel: '1x / Account Limit', status: 'unknown' },
-      { key: 'weekly_pass', label: 'Weekly Diamond Pass', sublabel: 'Stackable Limit', status: 'unknown' },
+      { key: 'weekly_pass', label: 'Weekly Diamond Pass', sublabel: 'Stackable Pass', status: 'unknown' },
     ],
   });
 }
 
-async function checkGenericGame(game: string, userId: string, zoneId: string, server: string) {
-  const candidateUrls: string[] = [];
+async function checkIsanGame(game: string, userId: string, zoneId: string, server: string) {
+  const urls: string[] = [];
 
   if (game === 'mcgg') {
-    candidateUrls.push(
+    urls.push(
       `https://api.isan.eu.org/nickname/mcgg?id=${encodeURIComponent(userId)}&zone=${encodeURIComponent(zoneId)}`,
-      `https://api.isan.eu.org/nickname/magicchess?id=${encodeURIComponent(userId)}&zone=${encodeURIComponent(zoneId)}`,
-      `https://api.isan.eu.org/nickname/ml?id=${encodeURIComponent(userId)}&zone=${encodeURIComponent(zoneId)}`
-    );
-  } else if (game === 'pubg') {
-    candidateUrls.push(
-      `https://api.isan.eu.org/nickname/pubgm?id=${encodeURIComponent(userId)}`,
-      `https://api.isan.eu.org/nickname/pubg?id=${encodeURIComponent(userId)}`
-    );
-  } else if (game === 'hok') {
-    candidateUrls.push(
-      `https://api.isan.eu.org/nickname/hok?id=${encodeURIComponent(userId)}`
+      `https://api.isan.eu.org/nickname/mcgg?id=${encodeURIComponent(userId)}&server=${encodeURIComponent(zoneId)}`
     );
   } else if (game === 'ff') {
-    candidateUrls.push(
-      `https://api.isan.eu.org/nickname/ff?id=${encodeURIComponent(userId)}`
-    );
+    urls.push(`https://api.isan.eu.org/nickname/ff?id=${encodeURIComponent(userId)}`);
   } else if (game === 'genshin') {
-    const srv = server || 'os_asia';
-    candidateUrls.push(
-      `https://api.isan.eu.org/nickname/gi?id=${encodeURIComponent(userId)}&server=${encodeURIComponent(srv)}`
-    );
+    urls.push(`https://api.isan.eu.org/nickname/gi?id=${encodeURIComponent(userId)}`);
   } else if (game === 'hsr') {
-    const srv = server || 'prod_official_asia';
-    candidateUrls.push(
-      `https://api.isan.eu.org/nickname/hsr?id=${encodeURIComponent(userId)}&server=${encodeURIComponent(srv)}`
+    urls.push(`https://api.isan.eu.org/nickname/hsr?id=${encodeURIComponent(userId)}`);
+  } else if (game === 'pubg' || game === 'hok') {
+    return NextResponse.json(
+      {
+        ok: false,
+        apiUnavailable: true,
+        error: `${game.toUpperCase()} Free Checker API ယာယီပိတ်ထားပါသည် — Checkout တွင် ID မှန်ကန်စွာထည့်၍ တိုက်ရိုက်ဝယ်ယူနိုင်ပါသည်။`,
+      },
+      { status: 503 }
     );
   } else {
     return NextResponse.json({ ok: false, error: 'Unsupported game type' }, { status: 400 });
   }
 
   let anyNetworkFail = true;
-  for (const url of candidateUrls) {
-    const res = await fetchJsonWithTimeout(url, {}, 7500);
+  for (const url of urls) {
+    const res = await fetchJsonWithTimeout(url, { timeoutMs: 8000 });
     if (res.status > 0 && res.status < 500 && res.status !== 429) {
       anyNetworkFail = false;
     }
     const d = res.data;
-    const rawName = d?.name || d?.nickname || d?.username || d?.data?.name || d?.data?.roleName;
+    const rawName = d?.name || d?.nickname || d?.username;
     if (
       res.ok &&
+      d?.success !== false &&
       rawName &&
       String(rawName).toLowerCase() !== 'user not found' &&
       !d?.error
     ) {
-      const regCode = d?.region || d?.country || d?.register_country || '';
-      const regionInfo = getRegionInfo(regCode);
+      const regRaw = d?.country || d?.region || '';
+      const regionInfo = regRaw ? getRegionInfo(regRaw) : { code: server || '', name: server || 'Verified Server', flag: '🌐' };
       return NextResponse.json({
         ok: true,
         game,
         nickname: String(rawName),
         userId,
         zoneId: zoneId || server || '',
-        region: regionInfo.code || server || '',
-        regionName: regionInfo.name || server || 'Verified Server',
+        region: regionInfo.code,
+        regionName: regionInfo.name,
         flag: regionInfo.flag,
       });
     }
@@ -393,5 +429,5 @@ export async function GET(request: Request) {
     return checkMlbb(userId, zoneId);
   }
 
-  return checkGenericGame(game, userId, zoneId, server);
+  return checkIsanGame(game, userId, zoneId, server);
 }
