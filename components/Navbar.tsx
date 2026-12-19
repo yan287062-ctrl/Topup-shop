@@ -79,11 +79,11 @@ export default function Navbar() {
     : '';
 
   const glassNavCapsule =
-    'bg-[#2E4A30]/95 border border-[#C9A04E]/50 shadow-[0_10px_28px_rgba(32,6,8,0.65),inset_0_1px_1px_rgba(239,227,200,0.28)] transform-gpu';
+    'bg-[#241C61]/95 border border-[#C3A9E0]/50 shadow-[0_10px_28px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(245,240,220,0.28)] transform-gpu';
   const activeNavPill =
-    'bg-gradient-to-r from-[#B5141B] via-[#9C1218] to-[#C9A04E] text-[#EFE3C8] border border-[#EFE3C8]/50';
+    'bg-gradient-to-r from-[#5A47B5] via-[#413C8F] to-[#C3A9E0] text-[#F5F0DC] border border-[#F5F0DC]/50';
   const inactiveNavPill =
-    'text-[#EFE3C8]/85 hover:text-white hover:bg-[#C9A04E]/15 border border-transparent';
+    'text-[#F5F0DC]/85 hover:text-white hover:bg-[#C3A9E0]/15 border border-transparent';
 
   return (
     <>
@@ -113,29 +113,29 @@ export default function Navbar() {
                 className="w-6 h-5 md:w-7 md:h-6 absolute -top-2.5 -left-1.5 z-20 -rotate-12 pointer-events-none drop-shadow"
                 fill="none"
               >
-                <path d="M4 22C6 10 15 3 28 7C24 12 24 17 26 22H4Z" fill="#B5141B" />
-                <rect x="2" y="20" width="26" height="5.5" rx="2.75" fill="#EFE3C8" />
-                <circle cx="30" cy="8.5" r="3.6" fill="#EFE3C8" />
+                <path d="M4 22C6 10 15 3 28 7C24 12 24 17 26 22H4Z" fill="#5A47B5" />
+                <rect x="2" y="20" width="26" height="5.5" rx="2.75" fill="#F5F0DC" />
+                <circle cx="30" cy="8.5" r="3.6" fill="#F5F0DC" />
               </svg>
-              <div className="w-9 h-9 md:w-11 md:h-11 relative rounded-full overflow-hidden border-2 border-[#C9A04E] bg-[#5A1014] flex items-center justify-center flex-shrink-0 transition-transform duration-150 group-hover:scale-105">
+              <div className="w-9 h-9 md:w-11 md:h-11 relative rounded-full overflow-hidden border-2 border-[#C3A9E0] bg-[#281E76] flex items-center justify-center flex-shrink-0 transition-transform duration-150 group-hover:scale-105">
                 <img
                   src="/painggyi-logo-clear.png"
                   alt="PG"
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#EFE3C8] font-black text-xs md:text-sm">PG</span>';
+                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#F5F0DC] font-black text-xs md:text-sm">PG</span>';
                   }}
                 />
               </div>
             </div>
-            <span className="hidden lg:inline-flex items-center gap-1 font-black text-xs md:text-sm tracking-wider uppercase bg-gradient-to-r from-[#EFE3C8] via-[#FFFFFF] to-[#C9A04E] bg-clip-text text-transparent">
-              PAING GYI <span className="text-xs not-italic">🎄</span>
+            <span className="hidden lg:inline-flex items-center gap-1 font-black text-xs md:text-sm tracking-wider uppercase bg-gradient-to-r from-[#F5F0DC] via-[#FFFFFF] to-[#C3A9E0] bg-clip-text text-transparent">
+              PAING GYI <span className="text-xs not-italic"></span>
             </span>
           </Link>
 
           {/* Center Desktop Navigation Pills */}
-          <div className="hidden md:flex items-center bg-[#1D301E]/90 rounded-full p-1 border border-[#C9A04E]/35 gap-1 relative z-10">
+          <div className="hidden md:flex items-center bg-[#191252]/90 rounded-full p-1 border border-[#C3A9E0]/35 gap-1 relative z-10">
             <Link
               href="/"
               className={`px-3.5 py-2 rounded-full text-[12px] font-bold transition-colors duration-150 whitespace-nowrap ${
@@ -169,7 +169,7 @@ export default function Navbar() {
               className={`hidden sm:inline-block border px-3 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-bold transition-colors duration-150 whitespace-nowrap ${
                 pathname === '/history'
                   ? activeNavPill
-                  : 'bg-[#5A1014]/90 border-[#C9A04E]/45 text-[#EFE3C8] hover:bg-[#B5141B] hover:text-white'
+                  : 'bg-[#281E76]/90 border-[#C3A9E0]/45 text-[#F5F0DC] hover:bg-[#5A47B5] hover:text-white'
               }`}
             >
               {t('navTrackOrder')}
@@ -180,7 +180,7 @@ export default function Navbar() {
 
             <button
               onClick={() => setShowModal(true)}
-              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#5A1014] via-[#B5141B] to-[#C9A04E]/90 hover:opacity-95 border border-[#EFE3C8]/50 text-[#EFE3C8] px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-black transition-opacity duration-150 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#281E76] via-[#5A47B5] to-[#C3A9E0]/90 hover:opacity-95 border border-[#F5F0DC]/50 text-[#F5F0DC] px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-black transition-opacity duration-150 whitespace-nowrap"
             >
               <CleanNavIcon baseName="nav-wallet" alt="Wallet" className="w-4 h-4" />
               <span>{formatPrice(user ? balance : 0)}</span>
@@ -189,7 +189,7 @@ export default function Navbar() {
             {user ? (
               <button
                 onClick={() => setShowModal(true)}
-                className="w-8 h-8 md:w-9 md:h-9 rounded-full overflow-hidden bg-gradient-to-br from-[#B5141B] to-[#C9A04E] flex items-center justify-center text-[#EFE3C8] font-black text-[10px] md:text-xs border-2 border-[#EFE3C8]/85 flex-shrink-0 transition-transform duration-150 hover:scale-105"
+                className="w-8 h-8 md:w-9 md:h-9 rounded-full overflow-hidden bg-gradient-to-br from-[#5A47B5] to-[#C3A9E0] flex items-center justify-center text-[#F5F0DC] font-black text-[10px] md:text-xs border-2 border-[#F5F0DC]/85 flex-shrink-0 transition-transform duration-150 hover:scale-105"
               >
                 {avatarUrl ? (
                   <img
@@ -206,7 +206,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="bg-gradient-to-r from-[#B5141B] via-[#9C1218] to-[#C9A04E] hover:opacity-95 text-[#EFE3C8] px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-black transition-opacity duration-150 border border-[#EFE3C8]/50 whitespace-nowrap"
+                className="bg-gradient-to-r from-[#5A47B5] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-[#F5F0DC] px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-black transition-opacity duration-150 border border-[#F5F0DC]/50 whitespace-nowrap"
               >
                 {t('navSignIn')}
               </Link>
@@ -219,7 +219,7 @@ export default function Navbar() {
           <Link
             href="/"
             className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
-              pathname === '/' ? activeNavPill : 'bg-[#2E4A30]/95 text-[#EFE3C8] border border-[#C9A04E]/40'
+              pathname === '/' ? activeNavPill : 'bg-[#241C61]/95 text-[#F5F0DC] border border-[#C3A9E0]/40'
             }`}
           >
             {t('navHome')}
@@ -227,7 +227,7 @@ export default function Navbar() {
           <Link
             href="/all-games"
             className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
-              pathname === '/all-games' ? activeNavPill : 'bg-[#2E4A30]/95 text-[#EFE3C8] border border-[#C9A04E]/40'
+              pathname === '/all-games' ? activeNavPill : 'bg-[#241C61]/95 text-[#F5F0DC] border border-[#C3A9E0]/40'
             }`}
           >
             {t('navAllGames')}
@@ -235,7 +235,7 @@ export default function Navbar() {
           <Link
             href="/check-region"
             className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-150 ${
-              pathname === '/check-region' ? activeNavPill : 'bg-[#2E4A30]/95 text-[#EFE3C8] border border-[#C9A04E]/40'
+              pathname === '/check-region' ? activeNavPill : 'bg-[#241C61]/95 text-[#F5F0DC] border border-[#C3A9E0]/40'
             }`}
           >
             {t('navRegionCheck')}
@@ -247,15 +247,15 @@ export default function Navbar() {
       {pathname === '/' && (
         <div className="mx-auto w-[95%] max-w-4xl z-30 mb-4 mt-1 relative">
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-center">
-            <div className="flex items-center gap-2 bg-[#2E4A30]/95 border border-[#C9A04E]/45 px-4 py-2.5 rounded-full whitespace-nowrap">
-              <div className="w-2.5 h-2.5 bg-[#C9A04E] rounded-full animate-pulse"></div>
-              <span className="text-[#EFE3C8] text-xs font-extrabold tracking-wide">🎄 {t('adminOnline')}</span>
+            <div className="flex items-center gap-2 bg-[#241C61]/95 border border-[#C3A9E0]/45 px-4 py-2.5 rounded-full whitespace-nowrap">
+              <div className="w-2.5 h-2.5 bg-[#C3A9E0] rounded-full animate-pulse"></div>
+              <span className="text-[#F5F0DC] text-xs font-extrabold tracking-wide">{t('adminOnline')}</span>
             </div>
 
-            <div className="flex-1 bg-[#2E4A30]/95 border border-[#C9A04E]/45 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full">
-              <span className="text-[#C9A04E] mr-3 text-sm shrink-0">✦</span>
+            <div className="flex-1 bg-[#241C61]/95 border border-[#C3A9E0]/45 rounded-full overflow-hidden flex items-center px-4 py-2.5 w-full">
+              <span className="text-[#C3A9E0] mr-3 text-sm shrink-0">✦</span>
               <div className="flex-1 overflow-hidden">
-                <div className="pg-ticker-track text-xs text-[#EFE3C8] font-bold tracking-wide">
+                <div className="pg-ticker-track text-xs text-[#F5F0DC] font-bold tracking-wide">
                   <span className="pr-12">🎅 {t('tickerText')}</span>
                   <span className="pr-12">🎅 {t('tickerText')}</span>
                 </div>
@@ -268,21 +268,21 @@ export default function Navbar() {
       {/* MY ACCOUNT MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#240709]/85 px-4">
-          <div className="bg-gradient-to-br from-[#2E4A30] via-[#3B2624] to-[#5A1014] p-6 rounded-3xl border border-[#C9A04E]/55 w-full max-w-sm shadow-2xl relative text-[#EFE3C8] overflow-hidden">
+          <div className="bg-gradient-to-br from-[#241C61] via-[#3A3482] to-[#281E76] p-6 rounded-3xl border border-[#C3A9E0]/55 w-full max-w-sm shadow-2xl relative text-[#F5F0DC] overflow-hidden">
             <button
               onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#5A1014]/90 border border-[#C9A04E]/45 text-[#EFE3C8] hover:text-white flex items-center justify-center text-sm"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#281E76]/90 border border-[#C3A9E0]/45 text-[#F5F0DC] hover:text-white flex items-center justify-center text-sm"
             >
               ✕
             </button>
-            <h3 className="text-lg font-black bg-gradient-to-r from-[#EFE3C8] to-[#C9A04E] bg-clip-text text-transparent mb-4">
-              🎄 {t('myAccount')}
+            <h3 className="text-lg font-black bg-gradient-to-r from-[#F5F0DC] to-[#C3A9E0] bg-clip-text text-transparent mb-4">
+              {t('myAccount')}
             </h3>
 
             {user ? (
               <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-5 bg-[#22090B]/75 p-3.5 rounded-2xl border border-[#C9A04E]/35">
-                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#B5141B] to-[#C9A04E] flex items-center justify-center text-[#EFE3C8] font-black text-sm flex-shrink-0 border-2 border-[#EFE3C8]/80">
+                <div className="flex items-center gap-3 mb-5 bg-[#191252]/75 p-3.5 rounded-2xl border border-[#C3A9E0]/35">
+                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-[#5A47B5] to-[#C3A9E0] flex items-center justify-center text-[#F5F0DC] font-black text-sm flex-shrink-0 border-2 border-[#F5F0DC]/80">
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -297,28 +297,28 @@ export default function Navbar() {
                   </div>
                   <div className="overflow-hidden">
                     <p className="text-white text-sm font-bold truncate">{user.user_metadata?.full_name || 'Member'}</p>
-                    <p className="text-[#EFE3C8]/75 text-[11px] truncate">{user.email}</p>
+                    <p className="text-[#F5F0DC]/75 text-[11px] truncate">{user.email}</p>
                   </div>
                 </div>
 
                 <div>
-                  <div className="bg-[#22090B]/75 border border-[#C9A04E]/45 p-5 rounded-2xl mb-5 text-center">
-                    <p className="text-[#C9A04E] text-[10px] uppercase tracking-widest mb-1 font-bold">
+                  <div className="bg-[#191252]/75 border border-[#C3A9E0]/45 p-5 rounded-2xl mb-5 text-center">
+                    <p className="text-[#C3A9E0] text-[10px] uppercase tracking-widest mb-1 font-bold">
                       {t('currentBalance')}
                     </p>
-                    <p className="text-[#EFE3C8] text-3xl font-black mb-1">{formatPrice(balance)}</p>
+                    <p className="text-[#F5F0DC] text-3xl font-black mb-1">{formatPrice(balance)}</p>
                   </div>
                   <div className="flex gap-2.5">
                     <Link
                       href="/wallet"
                       onClick={() => setShowModal(false)}
-                      className="flex-1 bg-gradient-to-r from-[#B5141B] to-[#C9A04E] hover:opacity-95 text-white flex items-center justify-center py-3 rounded-xl text-xs font-black border border-[#EFE3C8]/45"
+                      className="flex-1 bg-gradient-to-r from-[#5A47B5] to-[#C3A9E0] hover:opacity-95 text-white flex items-center justify-center py-3 rounded-xl text-xs font-black border border-[#F5F0DC]/45"
                     >
                       {t('topUpWallet')}
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="px-4 bg-[#22090B]/90 hover:bg-[#B5141B]/60 border border-[#C9A04E]/40 text-[#EFE3C8] hover:text-white text-xs font-bold rounded-xl"
+                      className="px-4 bg-[#191252]/90 hover:bg-[#5A47B5]/60 border border-[#C3A9E0]/40 text-[#F5F0DC] hover:text-white text-xs font-bold rounded-xl"
                     >
                       {t('logout')}
                     </button>
@@ -327,13 +327,13 @@ export default function Navbar() {
               </div>
             ) : (
               <div className="text-center py-4 relative z-10">
-                <p className="text-[#EFE3C8]/85 text-xs mb-6 font-medium leading-relaxed">
+                <p className="text-[#F5F0DC]/85 text-xs mb-6 font-medium leading-relaxed">
                   {t('loginPrompt')}
                 </p>
                 <Link
                   href="/login"
                   onClick={() => setShowModal(false)}
-                  className="block w-full bg-gradient-to-r from-[#B5141B] via-[#9C1218] to-[#C9A04E] hover:opacity-95 text-[#EFE3C8] py-3.5 rounded-xl text-xs font-black border border-[#EFE3C8]/50"
+                  className="block w-full bg-gradient-to-r from-[#5A47B5] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-[#F5F0DC] py-3.5 rounded-xl text-xs font-black border border-[#F5F0DC]/50"
                 >
                   {t('goToLogin')}
                 </Link>

@@ -90,8 +90,8 @@ export default function LanguageSwitcher() {
         onClick={() => setOpen((prev) => !prev)}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-extrabold transition-all whitespace-nowrap border ${
           open
-            ? 'bg-white text-[#111827] border-[#B5141B] shadow-md'
-            : 'bg-[#1D301E]/95 hover:bg-[#5A1014]/90 text-[#EFE3C8] border-[#C9A04E]/45'
+            ? 'bg-white text-[#111827] border-[#5A47B5] shadow-md'
+            : 'bg-[#191252]/95 hover:bg-[#281E76]/90 text-[#F5F0DC] border-[#C3A9E0]/45'
         }`}
         aria-expanded={open}
         aria-label="Select Language and Currency"
@@ -137,7 +137,7 @@ export default function LanguageSwitcher() {
                     <span>{opt.label}</span>
                   </span>
                   {isSelected && (
-                    <svg className="w-4 h-4 text-[#B5141B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-[#5A47B5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M5 13l4 4L19 7" />
                     </svg>
                   )}
@@ -174,7 +174,7 @@ export default function LanguageSwitcher() {
                       <span>{cur.label}</span>
                     </span>
                     {isSelected && (
-                      <svg className="w-4 h-4 text-[#B5141B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-[#5A47B5] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M5 13l4 4L19 7" />
                       </svg>
                     )}

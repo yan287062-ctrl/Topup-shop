@@ -605,7 +605,7 @@ export default function AccountPage() {
 
   // Clean Minimal Account Topbar (Logo on left, "< Back to Store" + User/Balance pill on right)
   const renderAccountTopbar = () => (
-    <header className="sticky top-0 z-40 w-full bg-[#2E4A30]/95 border-b border-[#C9A04E]/40 shadow-[0_6px_20px_rgba(24,5,7,0.5)]">
+    <header className="sticky top-0 z-40 w-full bg-[#241C61]/95 border-b border-[#C3A9E0]/40 shadow-[0_6px_20px_rgba(14,10,48,0.5)]">
       <div className="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="relative">
@@ -614,23 +614,23 @@ export default function AccountPage() {
               className="w-5 h-4 absolute -top-2 -left-1 z-20 -rotate-12 pointer-events-none"
               fill="none"
             >
-              <path d="M4 22C6 10 15 3 28 7C24 12 24 17 26 22H4Z" fill="#B5141B" />
-              <rect x="2" y="20" width="26" height="5.5" rx="2.75" fill="#EFE3C8" />
-              <circle cx="30" cy="8.5" r="3.6" fill="#EFE3C8" />
+              <path d="M4 22C6 10 15 3 28 7C24 12 24 17 26 22H4Z" fill="#5A47B5" />
+              <rect x="2" y="20" width="26" height="5.5" rx="2.75" fill="#F5F0DC" />
+              <circle cx="30" cy="8.5" r="3.6" fill="#F5F0DC" />
             </svg>
-            <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#C9A04E] bg-[#5A1014] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#C3A9E0] bg-[#281E76] flex items-center justify-center">
               <img
                 src="/painggyi-logo-clear.png"
                 alt="PG"
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement!.innerHTML = '<span class="text-[#EFE3C8] font-black text-xs">PG</span>';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-[#F5F0DC] font-black text-xs">PG</span>';
                 }}
               />
             </div>
           </div>
-          <span className="hidden sm:inline-block font-black text-xs tracking-wider uppercase text-[#EFE3C8]">
+          <span className="hidden sm:inline-block font-black text-xs tracking-wider uppercase text-[#F5F0DC]">
             PAING GYI
           </span>
         </Link>
@@ -638,7 +638,7 @@ export default function AccountPage() {
         <div className="flex items-center gap-3 sm:gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#EFE3C8]/85 hover:text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#F5F0DC]/85 hover:text-white transition-colors whitespace-nowrap"
           >
             <span className="text-sm leading-none">‹</span>
             <span>Back to Store</span>
@@ -648,9 +648,9 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => { setActiveTab('settings'); setSettingsSubTab('profile'); }}
-              className="inline-flex items-center gap-2 bg-[#1D301E]/90 hover:bg-[#5A1014]/85 border border-[#C9A04E]/45 rounded-full pl-1.5 pr-3 py-1 transition-colors"
+              className="inline-flex items-center gap-2 bg-[#191252]/90 hover:bg-[#281E76]/85 border border-[#C3A9E0]/45 rounded-full pl-1.5 pr-3 py-1 transition-colors"
             >
-              <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-[#B5141B] to-[#C9A04E] flex items-center justify-center text-[#EFE3C8] font-black text-[10px] border border-[#EFE3C8]/75 shrink-0">
+              <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-[#5A47B5] to-[#C3A9E0] flex items-center justify-center text-[#F5F0DC] font-black text-[10px] border border-[#F5F0DC]/75 shrink-0">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -666,7 +666,7 @@ export default function AccountPage() {
               <span className="hidden sm:inline text-xs font-bold text-white max-w-[90px] truncate">
                 {shortName}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#5A1014] border border-[#C9A04E]/40 text-[10px] sm:text-[11px] font-black text-[#EFE3C8] whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded-full bg-[#281E76] border border-[#C3A9E0]/40 text-[10px] sm:text-[11px] font-black text-[#F5F0DC] whitespace-nowrap">
                 K {balance.toLocaleString()}
               </span>
             </button>

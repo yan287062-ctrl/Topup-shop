@@ -384,7 +384,7 @@ export default function Home() {
         {/* Section Header + Search */}
         <div id="games" className="pg-mag-container mb-3.5 scroll-mt-24 flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#2C246E]/85 border border-[#C3A9E0]/30 self-start">
-            <span className="w-2 h-2 rounded-full bg-[#C9A04E]" />
+            <span className="w-2 h-2 rounded-full bg-[#C3A9E0]" />
             <h2 className="text-[#F5F0DC] text-[11px] sm:text-sm font-black tracking-wide uppercase">
               {sectionHeading}
             </h2>
@@ -395,7 +395,7 @@ export default function Home() {
             placeholder={`🔍 ${t('searchPlaceholder')}`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-[#C3A9E0]/55 focus:outline-none focus:border-[#C9A04E] w-full min-[480px]:w-56 min-[768px]:w-64"
+            className="bg-[#191252]/85 border border-[#C3A9E0]/30 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-[#C3A9E0]/55 focus:outline-none focus:border-[#C3A9E0] w-full min-[480px]:w-56 min-[768px]:w-64"
           />
         </div>
 
@@ -424,14 +424,14 @@ export default function Home() {
                     <Link
                       key={game.id}
                       href={`/topup/${game.id}`}
-                      className="pg-card-radius bg-white overflow-hidden border-2 border-transparent hover:border-[#B5141B] active:border-[#B5141B] shadow-[0_8px_20px_rgba(10,6,18,0.28)] hover:shadow-[0_14px_28px_rgba(181,20,27,0.3)] transition-all duration-200 hover:-translate-y-1 flex flex-col group relative transform-gpu"
+                      className="pg-card-radius bg-white overflow-hidden border-2 border-transparent hover:border-[#5A47B5] active:border-[#5A47B5] shadow-[0_8px_20px_rgba(10,6,18,0.28)] hover:shadow-[0_14px_28px_rgba(90,71,181,0.3)] transition-all duration-200 hover:-translate-y-1 flex flex-col group relative transform-gpu"
                     >
                       <button
                         type="button"
                         onClick={(e) => toggleFavorite(e, game.id)}
                         className={`pg-card-fav absolute z-20 rounded-full border flex items-center justify-center transition-colors duration-150 shadow-sm ${
                           isFav
-                            ? 'bg-[#B5141B] border-[#EFE3C8]/80 text-[#FDE047]'
+                            ? 'bg-[#5A47B5] border-[#F5F0DC]/80 text-[#FDE047]'
                             : 'bg-black/45 border-white/35 text-white/90 hover:bg-black/65'
                         }`}
                       >
@@ -484,7 +484,7 @@ export default function Home() {
                             </span>
                           )}
 
-                          <div className="pg-card-arrow rounded-full bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#B5141B] group-hover:text-white">
+                          <div className="pg-card-arrow rounded-full bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#5A47B5] group-hover:text-white">
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3" d="M5 12h14m-6-6l6 6-6 6" />
                             </svg>
@@ -514,7 +514,7 @@ export default function Home() {
         <div className="pg-mag-container mt-20">
           <h2 className="text-2xl sm:text-3xl font-black text-white mb-2 uppercase tracking-tight">
             {t('howTitle1')}{' '}
-            <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
+            <span className="bg-gradient-to-r from-[#F5F0DC] via-[#C3A9E0] to-[#5A47B5] bg-clip-text text-transparent italic">
               {t('howTitle2')}
             </span>
           </h2>
@@ -548,7 +548,7 @@ export default function Home() {
           <div className="w-full md:w-2/5">
             <h2 className="text-3xl sm:text-4xl font-black text-white mb-4 leading-tight uppercase tracking-tight">
               {t('trustTitle1')} <br />
-              <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
+              <span className="bg-gradient-to-r from-[#F5F0DC] via-[#C3A9E0] to-[#5A47B5] bg-clip-text text-transparent italic">
                 {t('trustTitle2')}
               </span>
             </h2>
@@ -586,7 +586,7 @@ export default function Home() {
         <div className="max-w-3xl mx-auto px-4 mt-24">
           <h2 className="text-2xl sm:text-3xl font-black text-white text-center mb-10 uppercase tracking-tight">
             {t('faqTitle1')}{' '}
-            <span className="bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent italic">
+            <span className="bg-gradient-to-r from-[#F5F0DC] via-[#C3A9E0] to-[#5A47B5] bg-clip-text text-transparent italic">
               {t('faqTitle2')}
             </span>
           </h2>
@@ -594,7 +594,7 @@ export default function Home() {
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                 {t('faq1Q')}
-                <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
+                <span className="text-[#C3A9E0] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                 {t('faq1A')}
@@ -604,7 +604,7 @@ export default function Home() {
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                 {t('faq2Q')}
-                <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
+                <span className="text-[#C3A9E0] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                 {t('faq2A')}
@@ -614,7 +614,7 @@ export default function Home() {
             <details className={`group overflow-hidden cursor-pointer ${glassSubCard}`}>
               <summary className="p-6 text-sm font-bold text-white flex justify-between items-center list-none outline-none">
                 {t('faq3Q')}
-                <span className="text-[#C9A04E] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
+                <span className="text-[#C3A9E0] text-2xl group-open:rotate-45 transition-transform duration-150">+</span>
               </summary>
               <div className="px-6 pb-6 text-[#C3A9E0]/85 text-xs leading-relaxed border-t border-[#C3A9E0]/15 pt-4">
                 {t('faq3A')}
@@ -629,7 +629,7 @@ export default function Home() {
             <div className="col-span-1 md:col-span-1">
               <h3 className="text-xl font-black text-white mb-4 uppercase">
                 PAING GYI{' '}
-                <span className="bg-gradient-to-r from-[#EFE3C8] to-[#C9A04E] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#F5F0DC] to-[#C3A9E0] bg-clip-text text-transparent">
                   SHOP
                 </span>
               </h3>
@@ -641,31 +641,31 @@ export default function Home() {
             <div>
               <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerNav')}</h4>
               <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
-                <li><Link href="/" className="hover:text-[#EFE3C8]">{t('navHome')}</Link></li>
-                <li><Link href="/all-games" className="hover:text-[#EFE3C8]">{t('navAllGames')}</Link></li>
-                <li><Link href="/account" className="hover:text-[#EFE3C8]">{t('myAccount')}</Link></li>
-                <li><Link href="/history" className="hover:text-[#EFE3C8]">{t('navTrackOrder')}</Link></li>
+                <li><Link href="/" className="hover:text-[#F5F0DC]">{t('navHome')}</Link></li>
+                <li><Link href="/all-games" className="hover:text-[#F5F0DC]">{t('navAllGames')}</Link></li>
+                <li><Link href="/account" className="hover:text-[#F5F0DC]">{t('myAccount')}</Link></li>
+                <li><Link href="/history" className="hover:text-[#F5F0DC]">{t('navTrackOrder')}</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerHelp')}</h4>
               <ul className="space-y-3 text-[#C3A9E0]/75 font-semibold text-sm">
-                <li><Link href="#" className="hover:text-[#EFE3C8]">Telegram Support</Link></li>
-                <li><Link href="#" className="hover:text-[#EFE3C8]">Facebook Page</Link></li>
-                <li><Link href="#" className="hover:text-[#EFE3C8]">Terms &amp; Conditions</Link></li>
+                <li><Link href="#" className="hover:text-[#F5F0DC]">Telegram Support</Link></li>
+                <li><Link href="#" className="hover:text-[#F5F0DC]">Facebook Page</Link></li>
+                <li><Link href="#" className="hover:text-[#F5F0DC]">Terms &amp; Conditions</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 className="text-[#F5F0DC] text-xs font-black mb-5 uppercase tracking-widest">{t('footerPay')}</h4>
               <div className="flex flex-wrap gap-2">
-                <span className="bg-[#5A1014] border border-[#C9A04E]/40 text-xs text-[#EFE3C8] px-3 py-1.5 rounded-xl font-bold tracking-wide">KBZ Pay</span>
-                <span className="bg-[#5A1014] border border-[#C9A04E]/40 text-xs text-[#EFE3C8] px-3 py-1.5 rounded-xl font-bold tracking-wide">Wave Pay</span>
-                <span className="bg-[#5A1014] border border-[#C9A04E]/40 text-xs text-[#EFE3C8] px-3 py-1.5 rounded-xl font-bold tracking-wide">Website Wallet</span>
+                <span className="bg-[#281E76] border border-[#C3A9E0]/40 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">KBZ Pay</span>
+                <span className="bg-[#281E76] border border-[#C3A9E0]/40 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Wave Pay</span>
+                <span className="bg-[#281E76] border border-[#C3A9E0]/40 text-xs text-[#F5F0DC] px-3 py-1.5 rounded-xl font-bold tracking-wide">Website Wallet</span>
               </div>
               <p className="text-[#C3A9E0]/70 font-semibold text-[10px] mt-4 flex items-center gap-1.5">
-                <svg className="w-3.5 h-3.5 text-[#C9A04E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg className="w-3.5 h-3.5 text-[#C3A9E0]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 {t('footerEncrypted')}
               </p>
             </div>

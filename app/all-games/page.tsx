@@ -226,7 +226,7 @@ export default function AllGamesPage() {
   }, [games, activeCategory, favoriteIds, searchQuery]);
 
   return (
-    <main className="min-h-screen pb-28 relative bg-[#2B090C] text-[#EFE3C8] overflow-x-hidden">
+    <main className="min-h-screen pb-28 relative bg-[#191252] text-[#F5F0DC] overflow-x-hidden">
       <style>{`
         .pg-ag-container {
           width: 100%;
@@ -288,25 +288,25 @@ export default function AllGamesPage() {
           <div className="text-center mb-6">
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
               {t('allGamesTitle1')}{' '}
-              <span className="italic bg-gradient-to-r from-[#EFE3C8] via-[#C9A04E] to-[#B5141B] bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#F5F0DC] via-[#C3A9E0] to-[#5A47B5] bg-clip-text text-transparent">
                 {t('allGamesTitle2')}
               </span>
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#EFE3C8]/80 font-medium mt-2 max-w-md mx-auto">
+            <p className="text-[11px] sm:text-xs text-[#F5F0DC]/80 font-medium mt-2 max-w-md mx-auto">
               {t('allGamesSub')}
             </p>
           </div>
 
-          <div className="bg-[#2E4A30]/92 border border-[#C9A04E]/45 rounded-2xl px-4 sm:px-5 py-3 mb-5 flex items-center justify-between gap-3 shadow-[0_10px_24px_rgba(24,5,7,0.45)]">
+          <div className="bg-[#241C61]/92 border border-[#C3A9E0]/45 rounded-2xl px-4 sm:px-5 py-3 mb-5 flex items-center justify-between gap-3 shadow-[0_10px_24px_rgba(14,10,48,0.45)]">
             <div className="flex items-center gap-2 text-xs sm:text-sm">
-              <span className="text-[#EFE3C8]/75 font-semibold">{t('balanceLabel')}</span>
-              <span className="font-black text-[#EFE3C8] text-sm sm:text-base">
+              <span className="text-[#F5F0DC]/75 font-semibold">{t('balanceLabel')}</span>
+              <span className="font-black text-[#F5F0DC] text-sm sm:text-base">
                 {formatPrice(balance)}
               </span>
             </div>
             <Link
               href="/wallet"
-              className="px-4 sm:px-5 py-2 rounded-full text-[11px] sm:text-xs font-black bg-[#B5141B] hover:bg-[#991117] text-white border border-[#EFE3C8]/45 transition-colors whitespace-nowrap"
+              className="px-4 sm:px-5 py-2 rounded-full text-[11px] sm:text-xs font-black bg-[#5A47B5] hover:bg-[#4B3AA0] text-white border border-[#F5F0DC]/45 transition-colors whitespace-nowrap"
             >
               {t('depositBtn')}
             </Link>
@@ -314,7 +314,7 @@ export default function AllGamesPage() {
 
           <div className="max-w-md mx-auto mb-5">
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C9A04E] text-sm pointer-events-none">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C3A9E0] text-sm pointer-events-none">
                 🔍
               </span>
               <input
@@ -322,13 +322,13 @@ export default function AllGamesPage() {
                 placeholder={t('searchAllGamesPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#3A0C10]/90 border border-[#C9A04E]/45 rounded-full pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#EFE3C8] placeholder-[#EFE3C8]/55 focus:outline-none focus:border-[#EFE3C8]"
+                className="w-full bg-[#191252]/90 border border-[#C3A9E0]/45 rounded-full pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#F5F0DC] placeholder-[#F5F0DC]/55 focus:outline-none focus:border-[#F5F0DC]"
               />
             </div>
           </div>
 
           <div className="flex justify-center mb-7">
-            <div className="inline-flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-hide bg-[#2E4A30]/92 border border-[#C9A04E]/45 rounded-full p-1.5 shadow-[0_8px_20px_rgba(24,5,7,0.4)]">
+            <div className="inline-flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-hide bg-[#241C61]/92 border border-[#C3A9E0]/45 rounded-full p-1.5 shadow-[0_8px_20px_rgba(14,10,48,0.4)]">
               {(
                 [
                   { id: 'All', label: `${t('catAll')} (${games.length})`, icon: '⊞' },
@@ -344,8 +344,8 @@ export default function AllGamesPage() {
                     onClick={() => setActiveCategory(cat.id)}
                     className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors ${
                       isActive
-                        ? 'bg-[#B5141B] text-white border border-[#EFE3C8]/45'
-                        : 'text-[#EFE3C8]/85 hover:text-white hover:bg-white/10 border border-transparent'
+                        ? 'bg-[#5A47B5] text-white border border-[#F5F0DC]/45'
+                        : 'text-[#F5F0DC]/85 hover:text-white hover:bg-white/10 border border-transparent'
                     }`}
                   >
                     <span>{cat.icon}</span>
@@ -357,12 +357,12 @@ export default function AllGamesPage() {
           </div>
 
           {filteredGames.length === 0 ? (
-            <div className="bg-[#5A1014]/90 border border-[#C9A04E]/35 rounded-3xl p-10 text-center">
-              <p className="text-sm font-bold text-[#EFE3C8] mb-3">{t('emptySearch')}</p>
+            <div className="bg-[#281E76]/90 border border-[#C3A9E0]/35 rounded-3xl p-10 text-center">
+              <p className="text-sm font-bold text-[#F5F0DC] mb-3">{t('emptySearch')}</p>
               <button
                 type="button"
                 onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
-                className="px-5 py-2 rounded-full text-xs font-black bg-[#B5141B] text-white border border-[#EFE3C8]/45"
+                className="px-5 py-2 rounded-full text-xs font-black bg-[#5A47B5] text-white border border-[#F5F0DC]/45"
               >
                 {t('showAllGames')}
               </button>
@@ -375,14 +375,14 @@ export default function AllGamesPage() {
                   <Link
                     key={game.id}
                     href={`/topup/${game.id}`}
-                    className="pg-card-radius bg-white overflow-hidden border-2 border-transparent hover:border-[#B5141B] active:border-[#B5141B] shadow-[0_8px_20px_rgba(10,6,18,0.28)] hover:shadow-[0_14px_28px_rgba(181,20,27,0.3)] transition-all duration-200 hover:-translate-y-1 flex flex-col group relative transform-gpu"
+                    className="pg-card-radius bg-white overflow-hidden border-2 border-transparent hover:border-[#5A47B5] active:border-[#5A47B5] shadow-[0_8px_20px_rgba(10,6,18,0.28)] hover:shadow-[0_14px_28px_rgba(90,71,181,0.3)] transition-all duration-200 hover:-translate-y-1 flex flex-col group relative transform-gpu"
                   >
                     <button
                       type="button"
                       onClick={(e) => toggleFavorite(e, game.id)}
                       className={`pg-card-fav absolute z-20 rounded-full border flex items-center justify-center transition-colors duration-150 shadow-sm ${
                         isFav
-                          ? 'bg-[#B5141B] border-[#EFE3C8]/80 text-[#FDE047]'
+                          ? 'bg-[#5A47B5] border-[#F5F0DC]/80 text-[#FDE047]'
                           : 'bg-black/45 border-white/35 text-white/90 hover:bg-black/65'
                       }`}
                     >
@@ -435,7 +435,7 @@ export default function AllGamesPage() {
                           </span>
                         )}
 
-                        <div className="pg-card-arrow rounded-full bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#B5141B] group-hover:text-white">
+                        <div className="pg-card-arrow rounded-full bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#5A47B5] group-hover:text-white">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3" d="M5 12h14m-6-6l6 6-6 6" />
                           </svg>

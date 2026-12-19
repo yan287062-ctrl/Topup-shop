@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased bg-[#2B090C] text-[#EFE3C8]">
+      <body className="antialiased bg-[#191252] text-[#F5F0DC]">
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
           strategy="afterInteractive"
