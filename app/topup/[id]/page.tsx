@@ -139,12 +139,20 @@ export default function TopupPage() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   const [isCheckingId, setIsCheckingId] = useState(false);
-  const [idCheckResult, setIdCheckResult] = useState<{ status: 'idle' | 'success' | 'error'; name: string; region: string; flag: string }>({
+  const [idCheckResult, setIdCheckResult] = useState<{
+    status: 'idle' | 'success' | 'error';
+    name: string;
+    region: string;
+    flag: string;
+    apiUnavailable?: boolean;
+  }>({
     status: 'idle',
     name: '',
     region: '',
     flag: '',
   });
+  const [bypassIdCheck, setBypassIdCheck] = useState(false);
+  const [idRetryCount, setIdRetryCount] = useState(0);
 
   const checkTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -203,7 +211,6 @@ export default function TopupPage() {
 
       if (status === 'SUCCESS') {
         const fr = data?.payment?.fulfillmentResult;
-        // Webhook က JCPlay ဆီ Code ဝယ်နေတုန်းဆိုရင် Code ရောက်တဲ့အထိ ခဏစောင့်ပေးမယ်
         if (!fr && fulfillWaitRef.current < 15) {
           fulfillWaitRef.current += 1;
           setMmqrFulfilling(true);
@@ -353,6 +360,25 @@ export default function TopupPage() {
     manualSlugs.includes(id) ||
     manualSlugs.includes(String(game?.dbCat || '').toLowerCase());
 
+  const checkerGameSlug = useMemo(() => {
+    if (!game) return null;
+    const cat = String(game.dbCat || '').toLowerCase();
+    if (cat.includes('magic_chess') || id.includes('magic-chess') || id === 'mcgg') return 'mcgg';
+    if (game.inputType === 'mlbb') return 'mlbb';
+    if (game.inputType === 'pubg' && cat.includes('pubg')) return 'pubg';
+    if (game.inputType === 'genshin_global') return 'genshin';
+    return null;
+  }, [game, id]);
+
+  // Keep default server value valid for Genshin Global vs Heartopia
+  useEffect(() => {
+    if (game?.inputType === 'genshin_global') {
+      setServerField('asia');
+    } else if (game?.inputType === 'heartopia') {
+      setServerField('Global');
+    }
+  }, [game?.inputType]);
+
   const [displayPackages, setDisplayPackages] = useState<any[]>(game ? game.packages : []);
 
   useEffect(() => {
@@ -444,39 +470,77 @@ export default function TopupPage() {
     fetchRealOrderCount();
   }, [rawId, id]);
 
+  // Unified server-side ID Auto-Check (MLBB, MCGG, PUBG, Genshin Global)
   useEffect(() => {
-    if (game?.inputType !== 'mlbb') return;
-    setIdCheckResult({ status: 'idle', name: '', region: '', flag: '' });
+    if (!checkerGameSlug) {
+      setIsCheckingId(false);
+      setIdCheckResult({ status: 'idle', name: '', region: '', flag: '' });
+      setBypassIdCheck(false);
+      return;
+    }
 
-    if (userId.trim() && zoneId.trim()) {
+    setIdCheckResult({ status: 'idle', name: '', region: '', flag: '' });
+    setBypassIdCheck(false);
+
+    const needsZone = checkerGameSlug === 'mlbb' || checkerGameSlug === 'mcgg';
+    const ready = Boolean(userId.trim()) && (!needsZone || Boolean(zoneId.trim()));
+
+    if (ready) {
       if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
       setIsCheckingId(true);
       checkTimeoutRef.current = setTimeout(async () => {
         try {
-          const response = await fetch(`https://api.isan.eu.org/nickname/ml?id=${userId}&zone=${zoneId}`);
-          if (!response.ok) throw new Error('API Error');
-          const data = await response.json();
-          if (!data.name || data.name === 'User not found' || data.error) {
-            setIdCheckResult({ status: 'error', name: '', region: '', flag: '' });
-          } else {
-            const flagMap: Record<string, string> = {
-              MM: '🇲🇲', ID: '🇮🇩', PH: '🇵🇭', MY: '🇲🇾', SG: '🇸🇬',
-              TH: '🇹🇭', VN: '🇻🇳', BR: '🇧🇷', RU: '🇷🇺', TR: '🇹🇷', US: '🇺🇸', GLOBAL: '🌐',
+          const qs = new URLSearchParams({ game: checkerGameSlug, id: userId.trim() });
+          if (needsZone) qs.set('zone', zoneId.trim());
+          if (checkerGameSlug === 'genshin') {
+            const gMap: Record<string, string> = {
+              asia: 'os_asia',
+              america: 'os_usa',
+              europe: 'os_euro',
+              tw_hk_mo: 'os_cht',
             };
-            const regionCode = data.region?.toUpperCase() || 'GLOBAL';
-            setIdCheckResult({ status: 'success', name: data.name, region: regionCode, flag: flagMap[regionCode] || '🌐' });
+            qs.set('server', gMap[serverField] || 'os_asia');
+          }
+
+          const response = await fetch(`/api/check-game?${qs.toString()}`, { cache: 'no-store' });
+          const data = await response.json();
+
+          if (!response.ok || !data?.ok || !data?.nickname) {
+            setIdCheckResult({
+              status: 'error',
+              name: '',
+              region: '',
+              flag: '',
+              apiUnavailable: Boolean(data?.apiUnavailable || response.status >= 500),
+            });
+          } else {
+            setIdCheckResult({
+              status: 'success',
+              name: data.nickname,
+              region: data.region || 'GLOBAL',
+              flag: data.flag || '🌐',
+            });
           }
         } catch {
-          setIdCheckResult({ status: 'error', name: '', region: '', flag: '' });
+          setIdCheckResult({
+            status: 'error',
+            name: '',
+            region: '',
+            flag: '',
+            apiUnavailable: true,
+          });
         } finally {
           setIsCheckingId(false);
         }
-      }, 1000);
+      }, 850);
     } else {
       setIsCheckingId(false);
     }
-    return () => { if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current); };
-  }, [userId, zoneId, game?.inputType]);
+
+    return () => {
+      if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
+    };
+  }, [userId, zoneId, serverField, checkerGameSlug, idRetryCount]);
 
   // Package Filter Tabs & Sorting
   const availablePkgTabs = useMemo(() => {
@@ -550,10 +614,12 @@ export default function TopupPage() {
 
   const isAccountValid = (() => {
     if (id === 'smile-coin') return true;
-    if (game.inputType === 'mlbb') return Boolean(userId && zoneId && idCheckResult.status === 'success');
-    if (game.inputType === 'heartopia') return Boolean(userId && serverField);
-    if (game.inputType === 'genshin_global') return Boolean(userId && serverField);
-    if (game.inputType === 'genshin_login') return Boolean(email && password && userId);
+    if (game.inputType === 'mlbb') {
+      return Boolean(userId.trim() && zoneId.trim() && (idCheckResult.status === 'success' || bypassIdCheck));
+    }
+    if (game.inputType === 'heartopia') return Boolean(userId.trim() && serverField);
+    if (game.inputType === 'genshin_global') return Boolean(userId.trim() && serverField);
+    if (game.inputType === 'genshin_login') return Boolean(email.trim() && password && userId.trim());
     return Boolean(userId.trim());
   })();
 
@@ -564,24 +630,42 @@ export default function TopupPage() {
   })();
 
   const getTargetAccountText = () => {
-    if (id === 'smile-coin') return userId || userEmail || 'Instant Code Delivery';
-    if (!userId && !email) return 'Not filled';
+    const cleanUid = userId.trim();
+    const cleanZone = zoneId.trim();
+    if (id === 'smile-coin') return cleanUid || userEmail || 'Instant Code Delivery';
+    if (!cleanUid && !email.trim()) return 'Not filled';
     if (isTelegramGame) {
-      const cleaned = userId.trim().replace(/^@+/, '');
+      const cleaned = cleanUid.replace(/^@+/, '');
       return cleaned ? `@${cleaned}` : 'Not filled';
     }
-    if (game.inputType === 'mlbb') return idCheckResult.name ? `${idCheckResult.name}\n${userId} (${zoneId})` : zoneId ? `${userId} (${zoneId})` : userId;
-    if (game.inputType === 'heartopia') return `UID: ${userId} (${serverField})`;
-    if (game.inputType === 'genshin_login') return `UID: ${userId} (${email})`;
-    if (game.inputType === 'genshin_global') return `UID: ${userId} (${serverField})`;
-    return zoneId ? `${userId} (${zoneId})` : userId;
+    if (game.inputType === 'mlbb') {
+      return idCheckResult.name
+        ? `${idCheckResult.name}\n${cleanUid} (${cleanZone})`
+        : cleanZone
+          ? `${cleanUid} (${cleanZone})`
+          : cleanUid;
+    }
+    if (game.inputType === 'pubg') {
+      return idCheckResult.name ? `${idCheckResult.name}\nID: ${cleanUid}` : cleanUid;
+    }
+    if (game.inputType === 'heartopia') return `UID: ${cleanUid} (${serverField})`;
+    if (game.inputType === 'genshin_login') return `UID: ${cleanUid} (${email.trim()})`;
+    if (game.inputType === 'genshin_global') {
+      return idCheckResult.name
+        ? `${idCheckResult.name}\nUID: ${cleanUid} (${serverField})`
+        : `UID: ${cleanUid} (${serverField})`;
+    }
+    return cleanZone ? `${cleanUid} (${cleanZone})` : cleanUid;
   };
 
   // Start Direct MMQR Checkout
   const startDirectMmqrCheckout = async () => {
     if (!selectedPkg || !game) return;
+    const cleanUid = userId.trim();
+    const cleanZone = zoneId.trim();
+
     if (isTelegramGame) {
-      const cleanTg = userId.trim().replace(/^@+/, '');
+      const cleanTg = cleanUid.replace(/^@+/, '');
       if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
         alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
         return;
@@ -595,10 +679,10 @@ export default function TopupPage() {
     try {
       const isSmileCoin = id === 'smile-coin';
       const effectivePlayerId = isSmileCoin
-        ? userId.trim() || userEmail || 'SmileCoin-MMQR'
-        : userId;
+        ? cleanUid || userEmail || 'SmileCoin-MMQR'
+        : cleanUid;
       const savedPlayerId = isTelegramGame
-        ? `@${userId.trim().replace(/^@+/, '')}`
+        ? `@${cleanUid.replace(/^@+/, '')}`
         : effectivePlayerId;
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -619,8 +703,8 @@ export default function TopupPage() {
             item_price: subtotalPrice,
             player_id: effectivePlayerId,
             saved_player_id: savedPlayerId,
-            zone_id: zoneId || '',
-            extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
+            zone_id: cleanZone || '',
+            extra: game.inputType === 'genshin_login' ? `${email.trim()}|${password}` : serverField,
             target_account: getTargetAccountText().replace(/\n/g, ' '),
             is_gift_card: isGiftCardGame,
             is_telegram: isTelegramGame,
@@ -690,6 +774,9 @@ export default function TopupPage() {
     setIsUploading(true);
     setAutoTopupNote('');
     setIssuedCodes([]);
+
+    const cleanUid = userId.trim();
+    const cleanZone = zoneId.trim();
 
     const BOT_TOKEN = '8916421457:AAHfALcMnORdMSoGc0gpEXEKzNqqLmPWvN0';
     const CHAT_ID = '1934339791';
@@ -778,7 +865,7 @@ export default function TopupPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             userEmail,
-            accountInfo: userId || userEmail,
+            accountInfo: cleanUid || userEmail,
             product: 'smileonecode',
             productid: selectedPkg.jcProductId || extractOfferId(selectedPkg),
             itemName: selectedPkg.name,
@@ -845,7 +932,7 @@ export default function TopupPage() {
 
       // ==================== 2. VALIDATE TELEGRAM USERNAME BEFORE WALLET DEDUCT ====================
       if (isTelegramGame && paymentMethod === 'wallet') {
-        const cleanTg = userId.trim().replace(/^@+/, '');
+        const cleanTg = cleanUid.replace(/^@+/, '');
         if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
           alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
           setIsUploading(false);
@@ -916,7 +1003,7 @@ export default function TopupPage() {
       }
 
       // ==================== 4. INSERT ORDER IN SUPABASE ====================
-      const savedPlayerId = isTelegramGame ? `@${userId.trim().replace(/^@+/, '')}` : userId;
+      const savedPlayerId = isTelegramGame ? `@${cleanUid.replace(/^@+/, '')}` : cleanUid;
 
       const { data: insertData, error: insertError } = await supabase
         .from('orders')
@@ -924,7 +1011,7 @@ export default function TopupPage() {
           {
             game_name: game.name,
             player_id: savedPlayerId,
-            zone_id: zoneId || null,
+            zone_id: cleanZone || null,
             item_name: selectedPkg.name,
             price: selectedPkg.price,
             payment_method: paymentMethod,
@@ -968,16 +1055,16 @@ export default function TopupPage() {
                 card_id: fzrOffer,
                 offer_id: fzrOffer,
                 quantity: 1,
-                player_id: userId,
+                player_id: cleanUid,
               }
             : {
                 order_id: newOrderId,
                 kind: 'topup',
                 category_id: fzrCategory,
                 offer_id: fzrOffer,
-                player_id: userId,
-                zone_id: zoneId || '',
-                extra: game.inputType === 'genshin_login' ? `${email}|${password}` : serverField,
+                player_id: cleanUid,
+                zone_id: cleanZone || '',
+                extra: game.inputType === 'genshin_login' ? `${email.trim()}|${password}` : serverField,
               };
 
         let httpStatus = 0;
@@ -1162,6 +1249,76 @@ export default function TopupPage() {
     { label: 'Choose Payment Method', done: Boolean(paymentMethod), icon: '💳', color: 'from-sky-500 to-indigo-500' },
     { label: 'Confirm Order', done: isFormValid, icon: '✓', color: 'from-amber-400 to-orange-500' },
   ];
+
+  // Reusable Verification Status Banner for MLBB / MCGG / PUBG / Genshin
+  const renderIdCheckBanner = (requireConfirmationOnError: boolean) => {
+    if (!checkerGameSlug) return null;
+
+    if (isCheckingId) {
+      return (
+        <div className="text-[#8ee3fc] text-xs font-bold py-1 flex items-center gap-2">
+          <span className="inline-block w-3 h-3 rounded-full border-2 border-[#8ee3fc] border-t-transparent animate-spin" />
+          <span>Checking Account...</span>
+        </div>
+      );
+    }
+
+    if (idCheckResult.status === 'idle') return null;
+
+    if (idCheckResult.status === 'success') {
+      return (
+        <div className="w-full px-4 py-2.5 rounded-xl border text-xs font-bold flex flex-wrap items-center justify-between gap-2 bg-emerald-500/15 border-emerald-400/40 text-emerald-200">
+          <span>
+            ✓ Account found — Nickname: <strong className="text-white">{idCheckResult.name}</strong> {idCheckResult.flag}
+          </span>
+          <div className="flex items-center gap-2">
+            {idCheckResult.region && (
+              <span className="text-[10px] uppercase opacity-85">{idCheckResult.region}</span>
+            )}
+            {checkerGameSlug === 'mlbb' && (
+              <Link
+                href="/check-region"
+                className="text-[10px] font-black text-[#8ee3fc] hover:text-white underline underline-offset-2"
+              >
+                2x / Bundle စစ်ရန် →
+              </Link>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full px-4 py-3 rounded-xl border text-xs font-bold space-y-2.5 bg-amber-500/15 border-amber-400/45 text-amber-100">
+        <div className="flex items-center justify-between gap-2">
+          <span>
+            {idCheckResult.apiUnavailable
+              ? '⚠️ ID စစ်သည့် Server ခေတ္တ Busy ဖြစ်နေပါသည်'
+              : '⚠️ Account ရှာမတွေ့ပါ — ID နှင့် Server ပြန်စစ်ပေးပါ'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setIdRetryCount((c) => c + 1)}
+            className="px-2.5 py-1 rounded-lg bg-[#191252]/80 border border-amber-300/40 text-[10px] font-black text-amber-200 hover:text-white shrink-0"
+          >
+            🔄 ပြန်စစ်မည်
+          </button>
+        </div>
+
+        {requireConfirmationOnError && (
+          <label className="flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-white pt-1.5 border-t border-amber-300/20">
+            <input
+              type="checkbox"
+              checked={bypassIdCheck}
+              onChange={(e) => setBypassIdCheck(e.target.checked)}
+              className="w-4 h-4 accent-[#4C9AB2] rounded shrink-0"
+            />
+            <span>ID နှင့် Server မှန်ကန်ကြောင်း သေချာပါသည် (ဆက်လက်ဝယ်ယူမည်)</span>
+          </label>
+        )}
+      </div>
+    );
+  };
 
   return (
     <main className="min-h-screen pb-28 relative bg-[#191252] text-white font-sans overflow-x-hidden selection:bg-[#C3A9E0]/40">
@@ -1379,6 +1536,7 @@ export default function TopupPage() {
                         setZoneId('');
                         setEmail('');
                         setPassword('');
+                        setBypassIdCheck(false);
                         setIdCheckResult({ status: 'idle', name: '', region: '', flag: '' });
                       }}
                       className="text-xs font-bold text-[#C3A9E0]/75 hover:text-white transition-colors"
@@ -1406,37 +1564,24 @@ export default function TopupPage() {
                         </div>
                       </div>
 
-                      {isCheckingId && (
-                        <div className="text-[#8ee3fc] text-xs font-bold py-1">
-                          Checking Account...
-                        </div>
-                      )}
-
-                      {!isCheckingId && idCheckResult.status !== 'idle' && (
-                        <div className={`w-full px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between ${idCheckResult.status === 'success' ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-rose-500/15 border-rose-400/40 text-rose-200'}`}>
-                          {idCheckResult.status === 'success' ? (
-                            <>
-                              <span>✓ Account found — Nickname: <strong className="text-white">{idCheckResult.name}</strong> {idCheckResult.flag}</span>
-                              <span className="text-[10px] uppercase opacity-80">{idCheckResult.region}</span>
-                            </>
-                          ) : (
-                            <span>✕ Account not found — ID နှင့် Server ပြန်စစ်ပေးပါ</span>
-                          )}
-                        </div>
-                      )}
+                      {renderIdCheckBanner(true)}
                     </div>
                   )}
 
                   {(game.inputType === 'pubg' || game.inputType === 'eafc' || game.inputType === 'dynamic_game') && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Player ID / Account ID <span className="text-rose-400">*</span></label>
-                        <input type="text" placeholder="Enter Player ID / Account" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Player ID / Account ID <span className="text-rose-400">*</span></label>
+                          <input type="text" placeholder="Enter Player ID / Account" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server / Zone (Optional)</label>
+                          <input type="text" placeholder="Optional" className={glassInput} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server / Zone (Optional)</label>
-                        <input type="text" placeholder="Optional" className={glassInput} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
-                      </div>
+
+                      {checkerGameSlug === 'pubg' && renderIdCheckBanner(false)}
                     </div>
                   )}
 
@@ -1448,20 +1593,24 @@ export default function TopupPage() {
                   )}
 
                   {game.inputType === 'genshin_global' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-rose-400">*</span></label>
-                        <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Genshin UID <span className="text-rose-400">*</span></label>
+                          <input type="text" placeholder="Enter Genshin UID" className={glassInput} value={userId} onChange={(e) => setUserId(e.target.value)} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-rose-400">*</span></label>
+                          <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
+                            <option value="asia" className="bg-[#191252] text-white">Asia</option>
+                            <option value="america" className="bg-[#191252] text-white">America</option>
+                            <option value="europe" className="bg-[#191252] text-white">Europe</option>
+                            <option value="tw_hk_mo" className="bg-[#191252] text-white">TW, HK, MO</option>
+                          </select>
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-[#C3A9E0] mb-1.5 block uppercase tracking-wider">Server <span className="text-rose-400">*</span></label>
-                        <select className={glassInput} value={serverField} onChange={(e) => setServerField(e.target.value)}>
-                          <option value="america" className="bg-[#191252] text-white">America</option>
-                          <option value="asia" className="bg-[#191252] text-white">Asia</option>
-                          <option value="europe" className="bg-[#191252] text-white">Europe</option>
-                          <option value="tw_hk_mo" className="bg-[#191252] text-white">TW, HK, MO</option>
-                        </select>
-                      </div>
+
+                      {renderIdCheckBanner(false)}
                     </div>
                   )}
 
