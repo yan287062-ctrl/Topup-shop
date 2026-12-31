@@ -388,7 +388,7 @@ export default function AccountPage() {
 
   const handleTopupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user?.email) return alert('ကျေးဇူးပြု၍ အကောင့်ဝင်ပါ။');
+    if (!user?.email) return alert('ကျေးဇူးပြု၍ အကောင့်အရင် Login ဝင်ပါ။');
     const numericAmt = Number(topupAmount) || 0;
     if (numericAmt < 3000) return alert('အနည်းဆုံး ၃,၀၀၀ ကျပ် ဖြည့်သွင်းရပါမည်။');
     if (!topupSlip) return alert('ငွေလွှဲပြေစာ (Screenshot) ရွေးပေးပါ။');
@@ -396,6 +396,10 @@ export default function AccountPage() {
     setIsSubmittingTopup(true);
     setTopupNotice('');
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error('Session expired. ကျေးဇူးပြု၍ ပြန်လည် Login ဝင်ပါ။');
+
       const ext = topupSlip.name.split('.').pop();
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
       const { error: upErr } = await supabase.storage.from('receipts').upload(fileName, topupSlip);
@@ -403,29 +407,24 @@ export default function AccountPage() {
       const { data: urlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
       const invoiceCode = `DP${Date.now().toString().slice(-8)}`;
 
-      const { error: insErr } = await supabase.from('wallet_history').insert([
-        {
-          email: user.email,
+      const res = await fetch('/api/wallet-topup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
           amount: numericAmt,
           type: topupMethod,
-          status: 'pending',
           slip_url: urlData.publicUrl,
           invoice_code: invoiceCode,
-        },
-      ]);
-      if (insErr) throw insErr;
-
-      fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: CHAT_ID,
-          text: `💰 Wallet Top-up အသစ်!\n📧 ${user.email}\n💵 ${numericAmt.toLocaleString()} Ks\n💳 ${topupMethod}\n🧾 ${invoiceCode}\n🖼️ ${urlData.publicUrl}`,
         }),
-      }).catch(() => {});
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Top-up submit failed');
 
       setTopupSlip(null);
-      setTopupNotice(`✅ ငွေဖြည့်တောင်းဆိုမှု (${invoiceCode}) ပေးပို့ပြီးပါပြီ! Admin စစ်ဆေးပြီး မကြာမီ ဝင်ပါမည်။`);
+      setTopupNotice(`✅ ငွေဖြည့်တောင်းဆိုမှု (${invoiceCode}) ပေးပို့ပြီးပါပြီ! Admin စစ်ဆေးပြီး မကြာမီ ထည့်သွင်းပေးပါမည်။`);
       fetchAccountData(user.email);
     } catch (err: any) {
       alert('Error: ' + err.message);
@@ -447,20 +446,27 @@ export default function AccountPage() {
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
 
-      const { error: insErr } = await supabase.from('orders').insert([
-        {
-          game_name: 'Account Upgrade',
-          player_id: user.email,
-          zone_id: currentLevel,
-          item_name: `Upgrade to ${selectedLevelObj.name}`,
+      const { data: upgradeSessionData } = await supabase.auth.getSession();
+      const upgradeAccessToken = upgradeSessionData?.session?.access_token;
+      if (!upgradeAccessToken) throw new Error('Session expired. ကျေးဇူးပြု၍ ပြန်လည် Login ဝင်ပါ။');
+
+      const upgradeRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${upgradeAccessToken}`,
+        },
+        body: JSON.stringify({
+          action: 'account_upgrade',
+          current_level: currentLevel,
+          target_level_name: selectedLevelObj.name,
           price: selectedLevelObj.price,
           payment_method: selectedUpgradeMethodObj.id,
           slip_url: urlData.publicUrl,
-          status: 'pending',
-          user_email: user.email,
-        },
-      ]);
-      if (insErr) throw insErr;
+        }),
+      });
+      const upgradeJson = await upgradeRes.json();
+      if (!upgradeRes.ok || !upgradeJson?.ok) throw new Error(upgradeJson?.error || 'Upgrade submit failed');
 
       fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',

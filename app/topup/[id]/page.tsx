@@ -930,20 +930,9 @@ export default function TopupPage() {
         return;
       }
 
-      // ==================== 2. VALIDATE TELEGRAM USERNAME BEFORE WALLET DEDUCT ====================
-      if (isTelegramGame && paymentMethod === 'wallet') {
-        const cleanTg = cleanUid.replace(/^@+/, '');
-        if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
-          alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
-          setIsUploading(false);
-          return;
-        }
-      }
-
-      // ==================== 3. WALLET DEDUCTION OR SLIP UPLOAD ====================
-      let publicUrl: string | null = null;
-      let originalWalletBalance: number | null = null;
+      // ==================== 2. SECURE SERVER-SIDE CHECKOUT (WALLET / SLIP / AUTO) ====================
       const cleanEmail = userEmail.trim();
+      let publicUrl: string | null = null;
 
       if (paymentMethod === 'wallet') {
         if (!cleanEmail) {
@@ -951,43 +940,14 @@ export default function TopupPage() {
           setIsUploading(false);
           return;
         }
-
-        const { data: walletList, error: walletError } = await supabase
-          .from('users_wallet')
-          .select('balance')
-          .ilike('email', cleanEmail);
-
-        if (walletError) {
-          alert('Database Error: ' + walletError.message);
-          setIsUploading(false);
-          return;
+        if (isTelegramGame) {
+          const cleanTg = cleanUid.replace(/^@+/, '');
+          if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanTg)) {
+            alert('Telegram Username မှန်ကန်စွာ ထည့်ပါ (ဥပမာ - @username)');
+            setIsUploading(false);
+            return;
+          }
         }
-
-        if (!walletList || walletList.length === 0) {
-          alert('Wallet အကောင့် မတွေ့ပါ သို့မဟုတ် ငွေဖြည့်သွင်းထားခြင်း မရှိသေးပါ။');
-          setIsUploading(false);
-          return;
-        }
-
-        originalWalletBalance = Number(walletList[0].balance);
-        if (originalWalletBalance < Number(selectedPkg.price)) {
-          alert('သင့် Wallet တွင် ငွေလုံလောက်မှု မရှိပါ။ ကျေးဇူးပြု၍ ငွေအရင်ဖြည့်ပါ။');
-          setIsUploading(false);
-          return;
-        }
-
-        const newBalance = originalWalletBalance - Number(selectedPkg.price);
-        const { error: updateError } = await supabase
-          .from('users_wallet')
-          .update({ balance: newBalance })
-          .ilike('email', cleanEmail);
-
-        if (updateError) {
-          alert('ငွေဖြတ်ရာတွင် အမှားအယွင်းဖြစ်နေပါသည်: ' + updateError.message);
-          setIsUploading(false);
-          return;
-        }
-        setWalletBalance(newBalance);
       } else {
         if (!slipFile) {
           alert('ကျေးဇူးပြု၍ ငွေလွှဲပြေစာ (Screenshot) အရင်တင်ပေးပါ။');
@@ -1002,195 +962,117 @@ export default function TopupPage() {
         publicUrl = data.publicUrl;
       }
 
-      // ==================== 4. INSERT ORDER IN SUPABASE ====================
-      const savedPlayerId = isTelegramGame ? `@${cleanUid.replace(/^@+/, '')}` : cleanUid;
-
-      const { data: insertData, error: insertError } = await supabase
-        .from('orders')
-        .insert([
-          {
-            game_name: game.name,
-            player_id: savedPlayerId,
-            zone_id: cleanZone || null,
-            item_name: selectedPkg.name,
-            price: selectedPkg.price,
-            payment_method: paymentMethod,
-            slip_url: publicUrl,
-            status: 'pending',
-            user_email: cleanEmail || null,
-          },
-        ])
-        .select();
-
-      if (insertError) {
-        if (paymentMethod === 'wallet' && originalWalletBalance !== null) {
-          await supabase.from('users_wallet').update({ balance: originalWalletBalance }).ilike('email', cleanEmail);
-          setWalletBalance(originalWalletBalance);
-        }
-        throw insertError;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token || '';
+      if (paymentMethod === 'wallet' && !accessToken) {
+        alert('Session သက်တမ်းကုန်သွားပါပြီ။ ကျေးဇူးပြု၍ အကောင့်ပြန်ဝင် (Login) ပါ။');
+        setIsUploading(false);
+        return;
       }
 
-      const newOrderId = insertData && insertData[0] ? insertData[0].id : null;
+      const fzrCategory = game.fzrCat || game.dbCat;
+      const fzrOffer = extractOfferId(selectedPkg);
 
-      // ==================== 5. AUTOMATIC WALLET API FULFILLMENT ====================
+      const checkoutRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'order',
+          payment_method: paymentMethod,
+          game_name: game.name,
+          category_id: fzrCategory,
+          db_cat: game.dbCat,
+          pkg_id: String(selectedPkg.id || ''),
+          offer_id: fzrOffer,
+          item_name: selectedPkg.name,
+          price: Number(selectedPkg.price),
+          player_id: cleanUid,
+          zone_id: cleanZone || '',
+          extra: game.inputType === 'genshin_login' ? `${email.trim()}|${password}` : serverField,
+          is_telegram: isTelegramGame,
+          is_giftcard: isGiftCardGame,
+          is_manual_only: isManualOnlyGame,
+          slip_url: publicUrl || '',
+          user_email: cleanEmail || '',
+        }),
+      });
+
+      const { rawText, json: checkoutJson } = await safeParseResponse(checkoutRes);
+
+      if (typeof checkoutJson?.newBalance === 'number') {
+        setWalletBalance(checkoutJson.newBalance);
+      }
+
+      const newOrderId = checkoutJson?.orderId || null;
       const shouldRunAutoApi = paymentMethod === 'wallet' && !isManualOnlyGame;
 
-      if (shouldRunAutoApi) {
-        const endpoint = isTelegramGame ? '/api/telegram/auto' : '/api/order';
-        const fzrCategory = game.fzrCat || game.dbCat;
-        const fzrOffer = extractOfferId(selectedPkg);
+      if (!checkoutRes.ok || !checkoutJson?.ok) {
+        const errorDetail =
+          checkoutJson?.error ||
+          checkoutJson?.message ||
+          rawText.slice(0, 250) ||
+          `HTTP ${checkoutRes.status} — Order မအောင်မြင်ပါ`;
 
-        const requestBody = isTelegramGame
-          ? {
-              order_id: newOrderId,
-              telegram_username: savedPlayerId,
-              item_name: selectedPkg.name,
-              offer_id: fzrOffer,
-            }
-          : isGiftCardGame
-            ? {
-                order_id: newOrderId,
-                kind: 'giftcard',
-                category_id: fzrCategory,
-                card_id: fzrOffer,
-                offer_id: fzrOffer,
-                quantity: 1,
-                player_id: cleanUid,
-              }
-            : {
-                order_id: newOrderId,
-                kind: 'topup',
-                category_id: fzrCategory,
-                offer_id: fzrOffer,
-                player_id: cleanUid,
-                zone_id: cleanZone || '',
-                extra: game.inputType === 'genshin_login' ? `${email.trim()}|${password}` : serverField,
-              };
-
-        let httpStatus = 0;
-        let autoSucceeded = false;
-        let providerRef = '';
-        let returnedCodes: string[] = [];
-        let errorCode = '';
-        let errorDetail = '';
-
-        try {
-          const autoRes = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-          });
-          httpStatus = autoRes.status;
-
-          const { rawText, json: autoJson } = await safeParseResponse(autoRes);
-          autoSucceeded = autoRes.ok && Boolean(autoJson?.ok || autoJson?.success);
-
-          if (autoSucceeded) {
-            providerRef = String(
-              autoJson?.orderId ||
-                autoJson?.provider_order_id ||
-                autoJson?.order?.public_id ||
-                autoJson?.order?.id ||
-                ''
-            );
-            if (Array.isArray(autoJson?.codes)) {
-              returnedCodes = autoJson.codes.filter((c: any) => typeof c === 'string' && c.trim());
-            }
-          } else {
-            errorCode = String(autoJson?.code || '');
-            errorDetail =
-              autoJson?.error ||
-              autoJson?.message ||
-              (rawText.trim().startsWith('<')
-                ? `HTTP ${httpStatus} — API Route မတွေ့ပါ (HTML Page ပြန်လာသည်)`
-                : rawText.slice(0, 300)) ||
-              `HTTP ${httpStatus} — Auto API မအောင်မြင်ပါ`;
-          }
-        } catch (netErr: any) {
-          httpStatus = 0;
-          errorCode = 'network_error';
-          errorDetail = netErr?.message || 'Network connection error';
-        }
-
-        if (autoSucceeded) {
-          if (newOrderId) {
-            await supabase
-              .from('orders')
-              .update({
-                status: 'done',
-                ...(returnedCodes.length > 0
-                  ? { zone_id: returnedCodes.join(' | ') }
-                  : isTelegramGame && providerRef
-                    ? { zone_id: providerRef }
-                    : {}),
-              })
-              .eq('id', newOrderId);
-          }
-
+        if (shouldRunAutoApi && newOrderId) {
+          const refunded = Boolean(checkoutJson?.refunded);
           await sendTelegramText(
-            buildReceiptHtml({
-              orderId: newOrderId || 'N/A',
-              providerRef,
+            buildErrorHtml({
+              orderId: newOrderId,
+              endpoint: '/api/checkout',
+              httpStatus: checkoutRes.status,
+              errorCode: String(checkoutJson?.code || ''),
+              errorDetail,
               account: targetAcc,
-              extraLine:
-                returnedCodes.length > 0
-                  ? `🎟️ <b>Codes Issued :</b> ${returnedCodes.length} code(s)`
-                  : undefined,
+              refunded,
             })
           );
-
-          if (returnedCodes.length > 0) {
-            setIssuedCodes(returnedCodes);
-          }
-
-          setAutoTopupNote(
-            providerRef
-              ? `⚡ Auto စနစ်ဖြင့် အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ! (Ref: ${providerRef})`
-              : '⚡ Auto စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!'
+          alert(
+            `❌ Auto Order မအောင်မြင်ပါ\n(${errorDetail})\n\n` +
+              (refunded
+                ? '✅ သင့် Wallet လက်ကျန်ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
+                : '⚠️ ကျေးဇူးပြု၍ Admin ထံ ဆက်သွယ်ပေးပါ။')
           );
-          setShowPaymentModal(false);
-          setOrderSuccess(true);
-          setIsUploading(false);
-          return;
+        } else {
+          alert(`❌ ${errorDetail}`);
         }
 
-        // AUTO FAILED -> Refund Wallet + Mark refunded + Send exact Error Alert to Telegram Bot
-        let refunded = false;
-        if (originalWalletBalance !== null && cleanEmail) {
-          const { error: refErr } = await supabase
-            .from('users_wallet')
-            .update({ balance: originalWalletBalance })
-            .ilike('email', cleanEmail);
-          refunded = !refErr;
-          if (refunded) setWalletBalance(originalWalletBalance);
-        }
+        setShowPaymentModal(false);
+        setIsUploading(false);
+        return;
+      }
 
-        if (newOrderId) {
-          await supabase
-            .from('orders')
-            .update({ status: refunded ? 'refunded' : 'failed' })
-            .eq('id', newOrderId);
-        }
+      if (shouldRunAutoApi && !checkoutJson?.manual) {
+        const providerRef = String(checkoutJson?.providerRef || '');
+        const returnedCodes: string[] = Array.isArray(checkoutJson?.codes)
+          ? checkoutJson.codes.filter((c: any) => typeof c === 'string' && c.trim())
+          : [];
 
         await sendTelegramText(
-          buildErrorHtml({
-            orderId: newOrderId,
-            endpoint,
-            httpStatus,
-            errorCode,
-            errorDetail,
+          buildReceiptHtml({
+            orderId: newOrderId || 'N/A',
+            providerRef,
             account: targetAcc,
-            refunded,
+            extraLine:
+              returnedCodes.length > 0
+                ? `🎟️ <b>Codes Issued :</b> ${returnedCodes.length} code(s)`
+                : undefined,
           })
         );
 
-        alert(
-          `❌ Auto Order မအောင်မြင်ပါ\n(${errorDetail})\n\n` +
-            (refunded
-              ? '✅ သင့် Wallet လက်ကျန်ငွေကို အလိုအလျောက် ပြန်အမ်းပေးပြီးပါပြီ။'
-              : '⚠️ ကျေးဇူးပြု၍ Admin ထံ ဆက်သွယ်ပေးပါ။')
+        if (returnedCodes.length > 0) {
+          setIssuedCodes(returnedCodes);
+        }
+
+        setAutoTopupNote(
+          providerRef
+            ? `⚡ Auto စနစ်ဖြင့် အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ! (Ref: ${providerRef})`
+            : '⚡ Auto စနစ်ဖြင့် စက္ကန့်ပိုင်းအတွင်း အောင်မြင်စွာ ဖြည့်သွင်းပြီးပါပြီ!'
         );
         setShowPaymentModal(false);
+        setOrderSuccess(true);
         setIsUploading(false);
         return;
       }
